@@ -1,22 +1,53 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SylphLauncher.Desktop.ViewModels"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="SylphLauncher.Desktop.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Icon="/Assets/avalonia-logo.ico"
-        Title="SylphLauncher.Desktop">
+        Title="Sylph Launcher" Width="460" SizeToContent="Height"
+        CanResize="False" WindowStartupLocation="CenterScreen">
 
-    <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
-        <vm:MainViewModel />
-    </Design.DataContext>
+    <StackPanel>
+        <Grid Height="112" Background="#143D3B" ClipToBounds="True">
+            <Canvas HorizontalAlignment="Right" Width="240">
+                <Rectangle Canvas.Left="152" Canvas.Top="20" Width="32" Height="32" Fill="#FFE3A3" />
+                <Path Fill="#39756A" Data="M0 112 V96 H32 V80 H64 V64 H80 V48 H112 V64 H128 V80 H160 V64 H192 V48 H208 V32 H240 V112 Z" />
+                <Path Fill="#76B593" Data="M64 112 V96 H112 V80 H144 V64 H192 V80 H224 V96 H240 V112 Z" />
+                <Path Fill="#205450" Data="M120 112 V104 H152 V96 H176 V80 H200 V72 H224 V64 H240 V112 Z" />
+            </Canvas>
+            <StackPanel VerticalAlignment="Center" Margin="26,0" Spacing="3">
+                <TextBlock Text="Sylph Launcher" FontSize="26" FontWeight="SemiBold" Foreground="White" />
+                <TextBlock Text="Minecraft Java 版" Foreground="#B5DED3" />
+            </StackPanel>
+        </Grid>
 
-    <TextBox Text="{Binding Greeting}"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Center" />
+        <StackPanel Margin="26,22,26,26" Spacing="20">
+            <Grid ColumnDefinitions="*,*,Auto" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="10"
+                  IsEnabled="{Binding !LaunchCommand.IsRunning}">
+                <TextBlock Text="离线玩家名" />
+                <TextBox Grid.Row="1" Text="{Binding PlayerName}" MaxLength="16" />
+                <TextBlock Grid.Column="1" Text="游戏版本" />
+                <ComboBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch"
+                          ItemsSource="{Binding Releases}" SelectedItem="{Binding SelectedVersion}"
+                          IsEnabled="{Binding !LoadReleasesCommand.IsRunning}" />
+                <Button Grid.Row="1" Grid.Column="2" Command="{Binding LoadReleasesCommand}"
+                        ToolTip.Tip="刷新版本列表" AutomationProperties.Name="刷新版本列表">
+                    <PathIcon Width="16" Height="16" Data="M12 4 A8 8 0 1 0 20 12 H22 A10 10 0 1 1 19 4.86 L22 2 V10 H14 L17.6 6.3 A8 8 0 0 0 12 4 Z" />
+                </Button>
+            </Grid>
 
+            <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Opacity="0.8" />
+                    <TextBlock Grid.Column="1" IsVisible="{Binding IsPreparing}"
+                               Text="{Binding Progress, StringFormat={}{0:P0}}" />
+                </Grid>
+                <ProgressBar IsVisible="{Binding IsPreparing}" Value="{Binding Progress}" Maximum="1" />
+                <Button Classes="accent" Content="启动游戏" Command="{Binding LaunchCommand}"
+                        IsVisible="{Binding !IsPreparing}" IsEnabled="{Binding !LoadReleasesCommand.IsRunning}"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="40" />
+                <Button Content="取消启动" Command="{Binding LaunchCancelCommand}" IsVisible="{Binding IsPreparing}"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="40" />
+            </StackPanel>
+        </StackPanel>
+    </StackPanel>
 </Window>
