@@ -1,53 +1,194 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SylphLauncher.Desktop.ViewModels"
+        xmlns:core="using:SylphLauncher.Core"
         x:Class="SylphLauncher.Desktop.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Title="Sylph Launcher" Width="460" SizeToContent="Height"
-        CanResize="False" WindowStartupLocation="CenterScreen">
+        Title="Sylph Launcher" Width="840" Height="656" MinWidth="760" MinHeight="600"
+        WindowStartupLocation="CenterScreen">
 
-    <StackPanel>
-        <Grid Height="112" Background="#143D3B" ClipToBounds="True">
-            <Canvas HorizontalAlignment="Right" Width="240">
-                <Rectangle Canvas.Left="152" Canvas.Top="20" Width="32" Height="32" Fill="#FFE3A3" />
+    <Window.Styles>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="ComboBox">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Button.wide">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="88,*,Auto">
+        <Grid Background="#143D3B" ClipToBounds="True">
+            <Canvas HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="240" Height="104">
+                <Rectangle Canvas.Left="152" Canvas.Top="26" Width="28" Height="28" Fill="#FFE3A3" />
                 <Path Fill="#39756A" Data="M0 112 V96 H32 V80 H64 V64 H80 V48 H112 V64 H128 V80 H160 V64 H192 V48 H208 V32 H240 V112 Z" />
                 <Path Fill="#76B593" Data="M64 112 V96 H112 V80 H144 V64 H192 V80 H224 V96 H240 V112 Z" />
                 <Path Fill="#205450" Data="M120 112 V104 H152 V96 H176 V80 H200 V72 H224 V64 H240 V112 Z" />
             </Canvas>
-            <StackPanel VerticalAlignment="Center" Margin="26,0" Spacing="3">
-                <TextBlock Text="Sylph Launcher" FontSize="26" FontWeight="SemiBold" Foreground="White" />
+            <StackPanel VerticalAlignment="Center" Margin="26,0" Spacing="2">
+                <TextBlock Text="Sylph Launcher" FontSize="24" FontWeight="SemiBold" Foreground="White" />
                 <TextBlock Text="Minecraft Java 版" Foreground="#B5DED3" />
             </StackPanel>
         </Grid>
 
-        <StackPanel Margin="26,22,26,26" Spacing="20">
-            <Grid ColumnDefinitions="*,*,Auto" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="10"
-                  IsEnabled="{Binding !LaunchCommand.IsRunning}">
-                <TextBlock Text="离线玩家名" />
-                <TextBox Grid.Row="1" Text="{Binding PlayerName}" MaxLength="16" />
-                <TextBlock Grid.Column="1" Text="游戏版本" />
-                <ComboBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch"
-                          ItemsSource="{Binding Releases}" SelectedItem="{Binding SelectedVersion}"
-                          IsEnabled="{Binding !LoadReleasesCommand.IsRunning}" />
-                <Button Grid.Row="1" Grid.Column="2" Command="{Binding LoadReleasesCommand}"
-                        ToolTip.Tip="刷新版本列表" AutomationProperties.Name="刷新版本列表">
-                    <PathIcon Width="16" Height="16" Data="M12 4 A8 8 0 1 0 20 12 H22 A10 10 0 1 1 19 4.86 L22 2 V10 H14 L17.6 6.3 A8 8 0 0 0 12 4 Z" />
-                </Button>
-            </Grid>
+        <TabControl Grid.Row="1" Margin="24,8,24,16">
+            <TabItem Header="游戏">
+                <Grid ColumnDefinitions="*,326" ColumnSpacing="26" Margin="0,12,0,0" IsEnabled="{Binding !IsBusy}">
+                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
+                        <Grid ColumnDefinitions="114,*,Auto" ColumnSpacing="8">
+                            <ComboBox ItemsSource="{Binding Versions.Filters}" SelectedItem="{Binding Versions.Filter}" />
+                            <TextBox Grid.Column="1" PlaceholderText="搜索版本" Text="{Binding Versions.Search}" />
+                            <Button Grid.Column="2" Content="刷新" Command="{Binding RefreshCommand}" />
+                        </Grid>
+                        <ListBox Grid.Row="1" ItemsSource="{Binding Versions.Items}" SelectedItem="{Binding Versions.Selected}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="core:GameVersion">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <TextBlock Text="{Binding Id}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="1" IsVisible="{Binding IsLocal}" Text="本地" Opacity="0.65" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+                            <CheckBox Content="仅使用本地文件启动" IsChecked="{Binding Settings.LocalOnly}" />
+                            <Button Grid.Column="1" Content="安装或修复" Command="{Binding InstallCommand}"
+                                    IsEnabled="{Binding Versions.Selected, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        </Grid>
+                    </Grid>
 
-            <StackPanel Spacing="10">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Opacity="0.8" />
-                    <TextBlock Grid.Column="1" IsVisible="{Binding IsPreparing}"
-                               Text="{Binding Progress, StringFormat={}{0:P0}}" />
+                    <ScrollViewer Grid.Column="1">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="玩家" Classes="section" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"
+                                  IsVisible="{Binding Account, Converter={x:Static ObjectConverters.IsNull}}">
+                                <TextBox Text="{Binding Settings.PlayerName}" PlaceholderText="离线玩家名" MaxLength="16" />
+                                <Button Grid.Column="1" Content="微软登录" Command="{Binding SignInCommand}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto"
+                                  IsVisible="{Binding Account, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <TextBlock Text="{Binding Account.Name}" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Content="退出登录" Command="{Binding SignOutCommand}" />
+                            </Grid>
+
+                            <TextBlock Text="模组加载器" Classes="section" Margin="0,10,0,0" />
+                            <StackPanel Spacing="10" IsEnabled="{Binding Versions.SupportsLoaders}">
+                                <Grid ColumnDefinitions="*,104" ColumnSpacing="8">
+                                    <ComboBox ItemsSource="{Binding Versions.LoaderTypes}" SelectedItem="{Binding Versions.LoaderType}" />
+                                    <Button Grid.Column="1" Classes="wide" Content="查询版本" Command="{Binding QueryLoadersCommand}" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,104" ColumnSpacing="8">
+                                    <ComboBox ItemsSource="{Binding Versions.Loaders}" SelectedItem="{Binding Versions.SelectedLoader}"
+                                              PlaceholderText="选择加载器版本" />
+                                    <Button Grid.Column="1" Classes="wide" Content="安装加载器" Command="{Binding InstallLoaderCommand}"
+                                            IsEnabled="{Binding Versions.SelectedLoader, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                </Grid>
+                            </StackPanel>
+                            <TextBlock Text="从正式版或快照安装，完成后在本地列表中启动。" TextWrapping="Wrap" Opacity="0.7" />
+
+                            <TextBlock Text="文件夹" Classes="section" Margin="0,10,0,0" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Content="游戏目录" Command="{Binding OpenFolderCommand}" />
+                                <Button Content="模组" Command="{Binding OpenFolderCommand}" CommandParameter="mods" />
+                                <Button Content="存档" Command="{Binding OpenFolderCommand}" CommandParameter="saves" />
+                                <Button Content="资源包" Command="{Binding OpenFolderCommand}" CommandParameter="resourcepacks" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
                 </Grid>
-                <ProgressBar IsVisible="{Binding IsPreparing}" Value="{Binding Progress}" Maximum="1" />
-                <Button Classes="accent" Content="启动游戏" Command="{Binding LaunchCommand}"
-                        IsVisible="{Binding !IsPreparing}" IsEnabled="{Binding !LoadReleasesCommand.IsRunning}"
-                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="40" />
-                <Button Content="取消启动" Command="{Binding LaunchCancelCommand}" IsVisible="{Binding IsPreparing}"
-                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Height="40" />
-            </StackPanel>
-        </StackPanel>
-    </StackPanel>
+            </TabItem>
+
+            <TabItem Header="设置">
+                <ScrollViewer IsEnabled="{Binding !IsBusy}">
+                    <Grid ColumnDefinitions="114,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                          ColumnSpacing="12" RowSpacing="10" Margin="0,12,16,8">
+                        <Grid.Styles>
+                            <Style Selector="TextBlock">
+                                <Setter Property="VerticalAlignment" Value="Center" />
+                            </Style>
+                        </Grid.Styles>
+                        <TextBlock Text="游戏目录" />
+                        <TextBox Grid.Column="1" Text="{Binding GameDirectory, Mode=OneWay}" IsReadOnly="True" />
+                        <Button Grid.Column="2" Classes="wide" Content="更换" Click="ChooseDirectory" />
+                        <TextBlock Grid.Row="1" Text="Java 路径" />
+                        <TextBox Grid.Row="1" Grid.Column="1" x:Name="JavaPath" Text="{Binding Settings.Launch.JavaPath}"
+                                 PlaceholderText="留空时自动安装匹配的 Java" />
+                        <Button Grid.Row="1" Grid.Column="2" Classes="wide" Content="浏览" Click="ChooseJava" />
+                        <TextBlock Grid.Row="2" Text="内存 (MiB)" />
+                        <Grid Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="12">
+                            <TextBlock Text="初始" />
+                            <NumericUpDown Grid.Column="1" Value="{Binding Settings.Launch.MinimumMemoryMb}" Minimum="0" Increment="256" />
+                            <TextBlock Grid.Column="2" Text="最大" />
+                            <NumericUpDown Grid.Column="3" Value="{Binding Settings.Launch.MaximumMemoryMb}" Minimum="1" Increment="256" />
+                        </Grid>
+                        <TextBlock Grid.Row="3" Text="窗口大小" />
+                        <Grid Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto,*,Auto" ColumnSpacing="12">
+                            <NumericUpDown Value="{Binding Settings.Launch.Width}" Minimum="1" />
+                            <TextBlock Grid.Column="1" Text="×" />
+                            <NumericUpDown Grid.Column="2" Value="{Binding Settings.Launch.Height}" Minimum="1" />
+                            <CheckBox Grid.Column="3" Content="全屏" IsChecked="{Binding Settings.Launch.FullScreen}" />
+                        </Grid>
+                        <TextBlock Grid.Row="4" Text="直连服务器" />
+                        <Grid Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto,164" ColumnSpacing="12">
+                            <TextBox Text="{Binding Settings.Launch.Server}" PlaceholderText="域名或 IP，留空进入主菜单" />
+                            <TextBlock Grid.Column="1" Text="端口" />
+                            <NumericUpDown Grid.Column="2" Value="{Binding Settings.Launch.Port}" Minimum="1" Maximum="65535" />
+                        </Grid>
+                        <TextBlock Grid.Row="5" Text="JVM 参数" />
+                        <TextBox Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Settings.Launch.JvmArguments}" />
+                        <TextBlock Grid.Row="6" Text="游戏参数" />
+                        <TextBox Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Settings.Launch.GameArguments}" />
+                        <TextBlock Grid.Row="7" Text="微软客户端 ID" />
+                        <TextBox Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Settings.ClientId}"
+                                 PlaceholderText="用于微软登录的桌面应用 ID，回调地址为 http://localhost" />
+                        <CheckBox Grid.Row="8" Grid.Column="1" Grid.ColumnSpan="2" IsChecked="{Binding Settings.Launch.IsolateVersions}"
+                                  Content="按版本隔离存档、模组与配置，保存在 instances 目录" />
+                        <Button Grid.Row="9" Grid.Column="1" Content="保存设置" Command="{Binding SaveCommand}" />
+                    </Grid>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="游戏日志">
+                <Grid RowDefinitions="Auto,*" RowSpacing="12" Margin="0,12,0,0" Loaded="OnLogLoaded">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="读取最新日志" Command="{Binding ReadLogCommand}" />
+                        <Button Content="日志目录" Command="{Binding OpenFolderCommand}" CommandParameter="logs" />
+                        <Button Content="崩溃报告" Command="{Binding OpenFolderCommand}" CommandParameter="crash-reports" />
+                    </StackPanel>
+                    <TextBox Grid.Row="1" IsReadOnly="True" Text="{Binding LogText, Mode=OneWay}" TextWrapping="Wrap"
+                             FontFamily="Consolas, Monospace" FontSize="13" AcceptsReturn="True"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <Grid Grid.Row="2" RowDefinitions="4,Auto">
+            <Grid IsVisible="{Binding !IsRunning}">
+                <ProgressBar IsVisible="{Binding IsBusy}" IsIndeterminate="{Binding IsIndeterminate}"
+                             Value="{Binding Progress}" Maximum="1" />
+            </Grid>
+            <Grid Grid.Row="1" Margin="24,14,24,20" ColumnDefinitions="*,Auto,146" ColumnSpacing="16">
+                <StackPanel VerticalAlignment="Center" Spacing="4">
+                    <TextBlock Text="{Binding Versions.Selected.Id, TargetNullValue=请选择版本}" FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding Status}" Opacity="0.75" />
+                </StackPanel>
+                <Grid Grid.Column="1" IsVisible="{Binding IsBusy}">
+                    <TextBlock Text="{Binding Progress, StringFormat={}{0:P0}}" IsVisible="{Binding !IsIndeterminate}" VerticalAlignment="Center" />
+                </Grid>
+                <Button Grid.Column="2" Classes="wide accent" Height="44" Content="启动游戏"
+                        Command="{Binding LaunchCommand}" IsVisible="{Binding !IsBusy}"
+                        IsEnabled="{Binding Versions.Selected, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <Grid Grid.Column="2" IsVisible="{Binding IsBusy}">
+                    <Button Classes="wide" Height="44" Content="取消" Command="{Binding CancelCommand}" IsVisible="{Binding !IsRunning}" />
+                    <Button Classes="wide" Height="44" Content="游戏运行中" IsVisible="{Binding IsRunning}" IsEnabled="False" />
+                </Grid>
+            </Grid>
+        </Grid>
+    </Grid>
 </Window>
