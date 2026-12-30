@@ -6,8 +6,8 @@
              x:Class="SylphLauncher.Desktop.Views.NewsPage" x:DataType="vm:MainViewModel">
     <Border Classes="card">
         <Grid ColumnDefinitions="320,*" ColumnSpacing="20" Margin="0" Loaded="OnNewsLoaded"
-              DataContext="{Binding News}" x:DataType="vm:NewsViewModel">
-            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+              DataContext="{Binding News}">
+            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8" x:DataType="vm:NewsViewModel">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                     <ComboBox SelectedIndex="{Binding Category}">
                         <ComboBoxItem Content="游戏新闻" />
@@ -28,7 +28,7 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
             </Grid>
-            <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="14">
+            <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="14" x:DataType="vm:NewsViewModel">
                 <TextBlock Text="{Binding Selected.Title}" TextWrapping="Wrap" FontSize="22" FontWeight="SemiBold" />
                 <ScrollViewer Grid.Row="1">
                     <SelectableTextBlock Text="{Binding Body}" TextWrapping="Wrap" LineHeight="24" Margin="0,0,12,0" />
