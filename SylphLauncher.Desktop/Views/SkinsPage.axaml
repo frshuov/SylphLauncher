@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SylphLauncher.Desktop.ViewModels"
+             xmlns:core="using:SylphLauncher.Core"
+             xmlns:local="using:SylphLauncher.Desktop"
+             x:Class="SylphLauncher.Desktop.Views.SkinsPage" x:DataType="vm:MainViewModel">
+    <Border Classes="card">
+        <Grid ColumnDefinitions="190,*,274" ColumnSpacing="20" Margin="0" IsEnabled="{Binding !IsBusy}">
+            <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10">
+                <TextBlock Classes="section" Text="本地皮肤" />
+                <ListBox Grid.Row="1" ItemsSource="{Binding Settings.Skins}" SelectedItem="{Binding SelectedSkin}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SavedSkin">
+                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <Button Grid.Row="2" Classes="wide" Content="导入 PNG" Click="ImportSkin" />
+                <Button Grid.Row="3" Classes="wide" Content="收藏账号当前皮肤" Command="{Binding DownloadSkinCommand}" />
+            </Grid>
+            <Border Grid.Column="1" Background="#133B39" CornerRadius="10" Padding="18">
+                <Grid>
+                    <TextBlock Foreground="#B5DED3" VerticalAlignment="Center" HorizontalAlignment="Center"
+                               Text="选择一张皮肤预览" IsVisible="{Binding Preview, Converter={x:Static ObjectConverters.IsNull}}" />
+                    <Grid RowDefinitions="*,Auto" IsVisible="{Binding Preview, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <local:SkinPreview Skin="{Binding Preview}" Slim="{Binding Slim}" Angle="{Binding #Rotation.Value}" />
+                        <Slider x:Name="Rotation" Grid.Row="1" Minimum="-180" Maximum="180" Value="-25"
+                                Margin="16,8" ToolTip.Tip="旋转预览" />
+                    </Grid>
+                </Grid>
+            </Border>
+            <ScrollViewer Grid.Column="2">
+                <StackPanel Spacing="12">
+                    <TextBlock Classes="section" Text="皮肤设置" />
+                    <TextBox Text="{Binding SkinName}" PlaceholderText="皮肤名称" MaxLength="80" />
+                    <CheckBox Content="纤细手臂（Slim）" IsChecked="{Binding Slim}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="保存修改" Command="{Binding EditSkinCommand}" />
+                        <Button Content="移出收藏" Command="{Binding DeleteSkinCommand}" />
+                        <Button Content="导出" Click="ExportSkin" />
+                    </StackPanel>
+                    <Button Classes="wide primary" Content="应用到账号" Command="{Binding ChangeAppearanceCommand}" CommandParameter="upload" />
+                    <Button Classes="wide" Content="恢复默认皮肤" Command="{Binding ChangeAppearanceCommand}" CommandParameter="reset" />
+                    <TextBlock Classes="section" Text="披风" Margin="0,16,0,0" />
+                    <ComboBox ItemsSource="{Binding Capes}" SelectedItem="{Binding SelectedCape}" PlaceholderText="暂无可用披风">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="core:Texture"><TextBlock Text="{Binding Alias}" /></DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="穿戴" Command="{Binding ChangeAppearanceCommand}" CommandParameter="cape" />
+                        <Button Content="隐藏" Command="{Binding ChangeAppearanceCommand}" CommandParameter="hide" />
+                        <Button Content="刷新" Command="{Binding ChangeAppearanceCommand}" CommandParameter="refresh" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</UserControl>

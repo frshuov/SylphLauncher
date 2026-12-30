@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SylphLauncher.Desktop.ViewModels"
+             xmlns:core="using:SylphLauncher.Core"
+             x:Class="SylphLauncher.Desktop.Views.ModsPage" x:DataType="vm:MainViewModel">
+    <Border Classes="card" Loaded="OnModsLoaded" IsEnabled="{Binding !IsBusy}">
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                <TextBox PlaceholderText="按文件名搜索" Text="{Binding ModSearch}" />
+                <Button Grid.Column="1" Content="刷新" Command="{Binding ListModsCommand}" />
+                <Button Grid.Column="2" Content="打开模组目录" Command="{Binding OpenFolderCommand}" CommandParameter="mods" />
+            </Grid>
+            <TextBlock Grid.Row="1" Classes="hint" Text="这里只管理当前游戏目录下的 JAR 文件。停用时会在文件名后添加 .disabled。" />
+            <TextBlock Grid.Row="2" Classes="hint" Text="没有找到匹配的模组" IsVisible="{Binding !Mods.Length}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <ListBox Grid.Row="2" ItemsSource="{Binding Mods}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="core:LocalMod">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="14">
+                            <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Foreground="#087562" Text="已启用" IsVisible="{Binding Enabled}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Classes="hint" Text="已停用" IsVisible="{Binding !Enabled}" VerticalAlignment="Center" />
+                            <Button Grid.Column="2" Content="停用" Click="Toggle" IsVisible="{Binding Enabled}" />
+                            <Button Grid.Column="2" Content="启用" Click="Toggle" IsVisible="{Binding !Enabled}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+    </Border>
+</UserControl>

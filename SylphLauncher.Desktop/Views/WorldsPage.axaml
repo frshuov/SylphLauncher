@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SylphLauncher.Desktop.ViewModels"
+             xmlns:core="using:SylphLauncher.Core"
+             xmlns:local="using:SylphLauncher.Desktop"
+             x:Class="SylphLauncher.Desktop.Views.WorldsPage" x:DataType="vm:MainViewModel">
+    <Border Classes="card">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="22" Margin="0" IsEnabled="{Binding !IsBusy}" Loaded="OnWorldsLoaded">
+            <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="section" Text="本地存档" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Content="刷新" Command="{Binding ListWorldsCommand}" />
+                </Grid>
+                <TextBlock Grid.Row="1" Text="使用当前选择的版本打开。切换版本前请备份存档。" TextWrapping="Wrap" />
+                <ListBox Grid.Row="2" ItemsSource="{Binding LocalWorlds}" SelectedItem="{Binding SelectedWorld}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="core:QuickPlay"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Grid.Row="2" Classes="hint" Text="当前游戏目录中还没有存档" HorizontalAlignment="Center"
+                           VerticalAlignment="Center" IsVisible="{Binding !LocalWorlds.Length}" />
+                <WrapPanel Grid.Row="3" ItemSpacing="8" LineSpacing="8">
+                    <Button Content="进入世界" Classes="primary" Command="{Binding PlayWorldCommand}"
+                            IsEnabled="{Binding SelectedWorld, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <Button Content="存档目录" Command="{Binding OpenFolderCommand}" CommandParameter="saves" />
+                    <Button Content="截图" Command="{Binding OpenFolderCommand}" CommandParameter="screenshots" />
+                    <Button Content="备份存档" Command="{Binding BackupWorldCommand}"
+                            IsEnabled="{Binding SelectedWorld, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <Button Content="备份目录" Command="{Binding OpenFolderCommand}" CommandParameter="backups" />
+                </WrapPanel>
+            </Grid>
+            <Grid Grid.Column="1" Width="346" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12" IsVisible="{Binding Account.IsOnlinePlayer, FallbackValue=False}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="section" Text="Minecraft Realms" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Content="获取列表" Command="{Binding LoadRealmsCommand}" />
+                </Grid>
+                <TextBlock Grid.Row="1" Text="使用最新正式版加入已开放的 Realm。" TextWrapping="Wrap" />
+                <ListBox Grid.Row="2" ItemsSource="{Binding Realms}" SelectedItem="{Binding SelectedRealm}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="core:Realm">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding Converter={x:Static local:DisplayText.RealmSummary}}" />
+                                <TextBlock Text="{Binding Motd}" TextWrapping="Wrap" Opacity="0.7" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
+                    <Button Content="加入 Realm" Classes="primary" Command="{Binding JoinRealmCommand}"
+                            IsEnabled="{Binding SelectedRealm.CanJoin, FallbackValue=False}" />
+                    <Button Content="管理订阅" Command="{Binding RealmWebsiteCommand}" CommandParameter="manage" />
+                    <Button Content="购买" Command="{Binding RealmWebsiteCommand}" CommandParameter="buy" />
+                    <Button Content="退出" IsEnabled="{Binding CanLeaveRealm}" Click="LeaveRealm" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

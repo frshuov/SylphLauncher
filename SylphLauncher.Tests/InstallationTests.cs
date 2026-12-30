@@ -9,6 +9,46 @@ namespace SylphLauncher.Tests;
 public sealed class InstallationTests
 {
     [Fact]
+    public void SearchAndFiltersDoNotChangeLaunchSelection()
+    {
+        var model = new MainViewModel(new LauncherSettings());
+        var versions = model.Versions;
+        versions.Replace([
+            new GameVersion("1.20", VersionKind.Release, true, LatestRelease: true),
+            new GameVersion("1.2", VersionKind.Release, false),
+            new GameVersion("snapshot", VersionKind.Snapshot, false),
+            new GameVersion("fabric-loader", VersionKind.Custom, true)
+        ], "1.20");
+        versions.Search = "1.2";
+        Assert.Equal("1.2", versions.Candidate?.Id);
+        versions.Search = "";
+        versions.Filter = VersionListViewModel.Snapshots;
+        Assert.Equal("snapshot", versions.Candidate?.Id);
+        versions.LocalSearch = "fab";
+        Assert.Equal("fabric-loader", versions.LocalSelection?.Id);
+        Assert.Equal("1.20", model.Current.Version);
+        Assert.Equal(1, model.Channel);
+        model.UseVersionCommand.Execute(null);
+        Assert.Equal("fabric-loader", model.Current.Version);
+        Assert.Equal(0, model.Channel);
+        Assert.Equal(Pages.Home, model.Page);
+    }
+
+    [Fact]
+    public void JavaDiscoveryIncludesLauncherManagedRuntimes()
+    {
+        var root = Directory.CreateTempSubdirectory("sylph-java-");
+        try
+        {
+            var bin = root.CreateSubdirectory("runtime/platform/java-runtime-gamma/bin");
+            var java = Path.Combine(bin.FullName, OperatingSystem.IsWindows() ? "java.exe" : "java");
+            File.WriteAllText(java, "");
+            Assert.Contains(java, JavaDiscovery.Find(root.FullName));
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Fact]
     public void MigrateSingleInstallation()
     {
         var json = """{"Version":"1.20.4","Launch":{"MaximumMemoryMb":8192,"IsolateVersions":true}}""";

@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SylphLauncher.Desktop.ViewModels"
+             x:Class="SylphLauncher.Desktop.Views.LogsPage" x:DataType="vm:MainViewModel">
+    <Border Classes="card">
+        <Grid RowDefinitions="Auto,*" RowSpacing="12" Margin="0" Loaded="OnLogLoaded">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <CheckBox Content="Java 输出" IsChecked="{Binding ShowOutput}" />
+                <Button Content="刷新" Command="{Binding ReadLogCommand}" />
+                <Button Content="日志目录" Command="{Binding OpenFolderCommand}" CommandParameter="logs" />
+                <Button Content="崩溃报告" Command="{Binding OpenFolderCommand}" CommandParameter="crash-reports" />
+            </StackPanel>
+            <TextBox Grid.Row="1" IsReadOnly="True" Text="{Binding LogText, Mode=OneWay}" TextWrapping="Wrap"
+                     FontFamily="Consolas, Monospace" FontSize="13" AcceptsReturn="True"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto" />
+        </Grid>
+    </Border>
+</UserControl>

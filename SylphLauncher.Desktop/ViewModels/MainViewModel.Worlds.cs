@@ -80,12 +80,21 @@ public partial class MainViewModel
     }
 
     [RelayCommand]
+    private Task BackupWorldAsync() => RunAsync("正在备份存档…", async token =>
+    {
+        var world = SelectedWorld ?? throw new InvalidOperationException("请先选择存档。");
+        var directory = WorkingDirectory;
+        var path = await Task.Run(() => WorldBackup.CreateAsync(directory, world, token), token);
+        Status = $"已备份到 {path}";
+    });
+
+    [RelayCommand]
     private Task PlayWorldAsync() => SelectedWorld != null && Versions.Selected != null
         ? LaunchAsync(new RecentWorld(SelectedWorld, Versions.Selected.Id, false)) : Task.CompletedTask;
 
     public Task DownloadServerAsync(string file) => RunAsync("正在下载官方服务端…", async token =>
     {
-        await ServerDownload.DownloadAsync(GetSelectedVersion().Id, file, token);
+        await ServerDownload.DownloadAsync(GetCandidate().Id, file, token, Settings.DownloadSource);
         Status = "服务端已保存并通过文件校验。";
     });
 }

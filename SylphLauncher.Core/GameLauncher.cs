@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Threading.Tasks.Dataflow;
 using CmlLib.Core;
 using CmlLib.Core.FileExtractors;
 using CmlLib.Core.Files;
@@ -10,7 +9,8 @@ using CmlLib.Core.VersionLoader;
 
 namespace SylphLauncher.Core;
 
-public sealed class GameLauncher(string gameDirectory)
+public sealed class GameLauncher(string gameDirectory, DownloadSource source = DownloadSource.Official,
+    int parallelDownloads = 8)
 {
     public string GameDirectory { get; } = Path.GetFullPath(gameDirectory);
 
@@ -56,8 +56,7 @@ public sealed class GameLauncher(string gameDirectory)
     {
         var path = new MinecraftPath(GameDirectory);
         var parameters = MinecraftLauncherParameters.CreateDefault(path);
-        parameters.GameInstaller = new ParallelGameInstaller(
-            maxChecker: 4, maxDownloader: 8, boundedCapacity: DataflowBlockOptions.Unbounded, parameters.HttpClient);
+        parameters.GameInstaller = new GameInstaller(parameters.HttpClient, source, parallelDownloads);
         if (localOnly)
             parameters.VersionLoader = new LocalJsonVersionLoader(path);
         return new MinecraftLauncher(parameters);

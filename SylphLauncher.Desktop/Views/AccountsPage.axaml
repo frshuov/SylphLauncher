@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SylphLauncher.Desktop.ViewModels"
+             xmlns:core="using:SylphLauncher.Core"
+             x:Class="SylphLauncher.Desktop.Views.AccountsPage" x:DataType="vm:MainViewModel">
+    <ScrollViewer IsEnabled="{Binding !IsBusy}">
+        <StackPanel Spacing="16">
+            <Border Classes="card">
+                <StackPanel Spacing="14">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding PlayerName}" Classes="section" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Content="添加微软账号" Command="{Binding SignInCommand}" />
+                    </Grid>
+                    <ComboBox ItemsSource="{Binding SavedAccounts}" SelectedItem="{Binding SelectedAccount}"
+                              PlaceholderText="暂无已保存的账号">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="core:SavedAccount"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <StackPanel Orientation="Horizontal" Spacing="8"
+                                IsEnabled="{Binding SelectedAccount, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <Button Content="切换账号" Command="{Binding SwitchAccountCommand}" />
+                        <Button Content="离线游玩" Command="{Binding OfflineCommand}" />
+                        <Button Content="移除账号" Command="{Binding SignOutCommand}" />
+                    </StackPanel>
+                    <TextBlock Classes="hint" Text="离线游玩需要本机已有有效的 Java 版授权，并使用已下载的游戏文件。" />
+                </StackPanel>
+            </Border>
+            <Border Classes="card">
+                <StackPanel Spacing="12">
+                    <TextBlock Classes="section" Text="微软登录" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBox Text="{Binding Settings.ClientId}" PlaceholderText="桌面应用的客户端 ID，回调地址为 http://localhost" />
+                        <Button Grid.Column="1" Content="加载本机账号" Command="{Binding RestoreAccountsCommand}" />
+                    </Grid>
+                    <TextBlock Classes="hint" Text="客户端 ID 为空时，仍可安装游戏、管理版本和预览本地皮肤。" />
+                    <Button Content="保存设置" Command="{Binding SaveCommand}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

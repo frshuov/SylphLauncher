@@ -1,0 +1,91 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SylphLauncher.Desktop.ViewModels"
+             x:Class="SylphLauncher.Desktop.Views.ProfilesPage" x:DataType="vm:MainViewModel">
+    <Border Classes="card">
+        <ScrollViewer IsEnabled="{Binding !IsBusy}">
+            <StackPanel Spacing="18" Margin="0,0,12,0">
+                <StackPanel.Styles>
+                    <Style Selector="TextBlock">
+                        <Setter Property="VerticalAlignment" Value="Center" />
+                    </Style>
+                </StackPanel.Styles>
+                <TextBlock Classes="section" Text="安装配置" />
+                <Grid ColumnDefinitions="108,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="10">
+                    <TextBlock Text="配置名称" />
+                    <TextBox Grid.Column="1" MaxLength="64" Text="{Binding Current.Name}" />
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                        <Button Content="新建" Command="{Binding NewInstallationCommand}" />
+                        <Button Content="复制" Command="{Binding NewInstallationCommand}" CommandParameter="copy" />
+                        <Button Content="删除" Click="RemoveInstallation" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Text="游戏版本" />
+                    <ComboBox Grid.Row="1" Grid.Column="1" SelectedIndex="{Binding Channel}">
+                        <ComboBoxItem Content="固定当前版本" />
+                        <ComboBoxItem Content="跟随最新正式版" />
+                        <ComboBoxItem Content="跟随最新快照" />
+                    </ComboBox>
+                    <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Current.Version}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Row="2" Text="配置图标" />
+                    <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Spacing="8" Orientation="Horizontal">
+                        <Image Source="{Binding Current.Icon}" Width="30" Height="30"
+                               IsVisible="{Binding Current.Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <Button Content="选择 PNG" Click="ChooseIcon" />
+                        <Button Content="清除" Click="ClearIcon" IsEnabled="{Binding Current.Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <TextBlock Text="上次游玩" Margin="12,0,0,0" />
+                        <TextBlock Text="{Binding Current.LastPlayed, StringFormat=yyyy-MM-dd HH:mm, TargetNullValue=尚未启动}" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Classes="section" Text="运行环境" />
+                <Grid ColumnDefinitions="108,*,112" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="10">
+                    <TextBlock Grid.Row="0" Text="Java 路径" />
+                    <TextBox Grid.Row="0" Grid.Column="1" x:Name="JavaPath" Text="{Binding Current.Launch.JavaPath}"
+                             PlaceholderText="留空时自动安装匹配的 Java" />
+                    <Button Grid.Row="0" Grid.Column="2" Classes="wide" Content="浏览" Click="ChooseJava" />
+                    <TextBlock Grid.Row="1" Text="本机 Java" />
+                    <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding JavaPaths}" SelectionChanged="SelectJava"
+                              PlaceholderText="搜索后选择，或将上方路径留空" />
+                    <Button Grid.Row="1" Grid.Column="2" Classes="wide" Content="搜索 Java" Command="{Binding ScanJavaCommand}" />
+                    <TextBlock Grid.Row="2" Text="内存 (MiB)" />
+                    <Grid Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="12">
+                        <TextBlock Text="初始" />
+                        <NumericUpDown Grid.Column="1" Value="{Binding Current.Launch.MinimumMemoryMb}" Minimum="0" Increment="256" />
+                        <TextBlock Grid.Column="2" Text="最大" />
+                        <NumericUpDown Grid.Column="3" Value="{Binding Current.Launch.MaximumMemoryMb}" Minimum="1" Increment="256" />
+                    </Grid>
+                    <TextBlock Grid.Row="3" Text="窗口大小" />
+                    <Grid Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto,*,Auto" ColumnSpacing="12">
+                        <NumericUpDown Value="{Binding Current.Launch.Width}" Minimum="1" />
+                        <TextBlock Grid.Column="1" Text="×" />
+                        <NumericUpDown Grid.Column="2" Value="{Binding Current.Launch.Height}" Minimum="1" />
+                        <CheckBox Grid.Column="3" Content="全屏" IsChecked="{Binding Current.Launch.FullScreen}" />
+                    </Grid>
+                </Grid>
+                <Expander Header="高级选项" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                    <Grid ColumnDefinitions="92,*,98" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="10">
+                        <TextBlock Grid.Row="0" Text="直连服务器" />
+                        <Grid Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto,164" ColumnSpacing="12">
+                            <TextBox Text="{Binding Current.Launch.Server}" PlaceholderText="域名或 IP，留空进入主菜单" />
+                            <TextBlock Grid.Column="1" Text="端口" />
+                            <NumericUpDown Grid.Column="2" Value="{Binding Current.Launch.Port}" Minimum="1" Maximum="65535" />
+                        </Grid>
+                        <TextBlock Grid.Row="1" Text="JVM 参数" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Current.Launch.JvmArguments}" />
+                        <TextBlock Grid.Row="2" Text="游戏参数" />
+                        <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Current.Launch.GameArguments}" />
+                        <TextBlock Grid.Row="3" Text="实例目录" />
+                        <TextBox x:Name="WorkPath" Grid.Row="3" Grid.Column="1" Text="{Binding Current.Launch.WorkingDirectory}"
+                                 PlaceholderText="留空使用默认目录，填写后优先于版本隔离" />
+                        <Button Grid.Row="3" Grid.Column="2" Content="浏览" Classes="wide" Click="ChooseWorkPath" />
+                        <CheckBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" IsChecked="{Binding Current.Launch.IsolateVersions}"
+                                  Content="按版本隔离存档、模组与配置，保存在 instances 目录" />
+                    </Grid>
+                </Expander>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="保存配置" Command="{Binding SaveCommand}" Classes="primary" />
+                    <Button Content="打开实例目录" Command="{Binding OpenFolderCommand}" CommandParameter="." />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Border>
+</UserControl>

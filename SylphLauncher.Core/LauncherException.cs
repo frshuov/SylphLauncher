@@ -15,6 +15,7 @@ public enum LauncherError
     ProfileNotFound,
 
     InvalidVersion,
+    VersionInUse,
     LoaderVersionMismatch,
     InvalidMemory,
     InvalidResolution,
@@ -36,7 +37,7 @@ public enum LauncherError
 
     UnofficialVersion,
     ServerUnavailable,
-    ServerChecksumMismatch
+    DownloadChecksumMismatch
 }
 
 public sealed class LauncherException(LauncherError code, Exception? innerException = null)

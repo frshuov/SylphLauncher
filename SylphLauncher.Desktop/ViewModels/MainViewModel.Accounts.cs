@@ -14,7 +14,7 @@ public partial class MainViewModel
     [ObservableProperty] public partial SavedAccount[] SavedAccounts { get; private set; } = [];
     [ObservableProperty] public partial SavedAccount? SelectedAccount { get; set; }
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PlayerName), nameof(LaunchLabel))]
+    [NotifyPropertyChangedFor(nameof(PlayerName), nameof(LaunchLabel), nameof(PlayLabel))]
     public partial GameAccount? Account { get; private set; }
 
     partial void OnAccountChanged(GameAccount? value)

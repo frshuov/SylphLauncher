@@ -7,6 +7,20 @@ namespace SylphLauncher.Desktop;
 
 public static class DisplayText
 {
+    public static FuncValueConverter<DownloadSource, string> SourceName { get; } = new(source =>
+        source == DownloadSource.BmclApi ? "BMCLAPI 优先" : "官方源");
+
+    public static FuncValueConverter<GameVersion, string> VersionType { get; } = new(version => version switch
+    {
+        { LatestRelease: true } => "最新正式版",
+        { LatestSnapshot: true } => "最新快照",
+        { Kind: VersionKind.Release } => "正式版",
+        { Kind: VersionKind.Historical } => "远古版本",
+        { Kind: VersionKind.Snapshot } => "快照",
+        { Kind: VersionKind.Custom } => "本地版本",
+        _ => "未选择"
+    });
+
     public static FuncValueConverter<Realm, string> RealmSummary { get; } = new(realm =>
     {
         if (realm == null) return "";

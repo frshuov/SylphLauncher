@@ -19,7 +19,7 @@ internal static class ErrorMessages
 
     private static string For(LauncherError code) => code switch
     {
-        LauncherError.InvalidClientId => "请先在设置中填写微软应用的客户端 ID。",
+        LauncherError.InvalidClientId => "请先在账号管理中填写微软应用的客户端 ID。",
         LauncherError.ClientNotConfigured => "请先配置微软客户端 ID。",
         LauncherError.AccountNotFound => "找不到已保存的账号，请重新登录。",
         LauncherError.MissingMinecraftToken => "未获取到 Minecraft 登录令牌。",
@@ -32,6 +32,7 @@ internal static class ErrorMessages
         LauncherError.ProfileNotFound => "请先在 minecraft.net 创建 Java 版玩家档案。",
 
         LauncherError.InvalidVersion => "无效的游戏版本名。",
+        LauncherError.VersionInUse => "其他本地版本仍需要这个基础版本，请先归档依赖它的版本。",
         LauncherError.LoaderVersionMismatch => "加载器与所选游戏版本不匹配。",
         LauncherError.InvalidMemory => "最大内存必须为正数，且不能小于初始内存。",
         LauncherError.InvalidResolution => "窗口宽度和高度必须为正数。",
@@ -53,7 +54,7 @@ internal static class ErrorMessages
 
         LauncherError.UnofficialVersion => "只能下载官方版本的服务端。",
         LauncherError.ServerUnavailable => "此版本没有官方服务端。",
-        LauncherError.ServerChecksumMismatch => "服务端文件校验失败。",
+        LauncherError.DownloadChecksumMismatch => "下载的文件未通过校验，请检查网络或切换下载源后重试。",
         _ => $"启动器错误（{code}）。"
     };
 }

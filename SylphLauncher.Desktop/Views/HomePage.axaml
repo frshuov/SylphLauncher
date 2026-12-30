@@ -1,0 +1,126 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SylphLauncher.Desktop.ViewModels"
+             xmlns:local="using:SylphLauncher.Desktop"
+             x:Class="SylphLauncher.Desktop.Views.HomePage" x:DataType="vm:MainViewModel">
+    <Grid RowDefinitions="57*,Auto,43*" RowSpacing="16">
+        <Border CornerRadius="16" ClipToBounds="True" Background="#113F3D">
+            <Grid>
+                <local:Landscape />
+                <Border>
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                            <GradientStop Offset="0" Color="#FC103738" />
+                            <GradientStop Offset="0.32" Color="#CC103B3B" />
+                            <GradientStop Offset="0.69" Color="#00123D3D" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+                <StackPanel Margin="34,12" VerticalAlignment="Center" Spacing="8" MaxWidth="360" HorizontalAlignment="Left">
+                    <TextBlock Text="MINECRAFT   /   JAVA EDITION" Foreground="#B8ECD8" LetterSpacing="1.8" FontSize="12" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Versions.Selected.Id, FallbackValue=选择游戏版本}" ToolTip.Tip="{Binding Versions.Selected.Id}"
+                               FontSize="36" FontWeight="Bold" TextTrimming="CharacterEllipsis" Foreground="White" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock Text="{Binding Versions.Selected, Converter={x:Static local:DisplayText.VersionType}}" Foreground="White" />
+                        <TextBlock Text="·" Foreground="#BBE2D4" />
+                        <TextBlock Text="已在本地" IsVisible="{Binding Versions.Selected.IsLocal, FallbackValue=False}" Foreground="#BBE2D4" />
+                        <TextBlock Text="尚未安装" IsVisible="{Binding !Versions.Selected.IsLocal, FallbackValue=True}" Foreground="#BBE2D4" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,12,0,0">
+                        <Button x:Name="Play" Classes="primary" Height="46" Padding="22,0" Background="#087562"
+                                IsEnabled="{Binding !IsBusy}" Command="{Binding PlayCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Path Fill="White" Data="M0 0L13 8L0 16Z" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding PlayLabel}" FontWeight="SemiBold" FontSize="16" Foreground="White" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Height="46" Content="切换版本" Padding="18,0" Background="#E7F6F1" Command="{Binding NavigateCommand}"
+                                CommandParameter="{x:Static vm:Pages.Versions}" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+        <Border Grid.Row="1" Classes="card" Padding="10,10">
+            <UniformGrid Columns="5">
+                <Button Classes="link wide" Command="{Binding OpenFolderCommand}" CommandParameter="." Padding="4,9">
+                    <StackPanel Orientation="Horizontal" Spacing="9">
+                        <Viewbox Width="19" Height="19"><Path Data="M1 5H8L11 8H23V21H1ZM1 10H23" Stroke="#13826D" StrokeThickness="1.8" /></Viewbox>
+                        <TextBlock Text="游戏目录" Foreground="#264B45" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="link wide" Command="{Binding OpenFolderCommand}" CommandParameter="saves" Padding="4,9">
+                    <StackPanel Orientation="Horizontal" Spacing="9">
+                        <Viewbox Width="19" Height="19"><Path Data="M2 4L9 2L16 5L22 3V19L16 21L9 18L2 20ZM9 2V18M16 5V21" Stroke="#13826D" StrokeThickness="1.8" /></Viewbox>
+                        <TextBlock Text="存档" Foreground="#264B45" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="link wide" Command="{Binding OpenFolderCommand}" CommandParameter="mods" Padding="4,9">
+                    <StackPanel Orientation="Horizontal" Spacing="9">
+                        <Viewbox Width="19" Height="19"><Path Data="M12 2L22 7V17L12 22L2 17V7ZM2 7L12 12L22 7M12 12V22" Stroke="#13826D" StrokeThickness="1.8" /></Viewbox>
+                        <TextBlock Text="模组" Foreground="#264B45" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="link wide" Command="{Binding OpenFolderCommand}" CommandParameter="resourcepacks" Padding="4,9">
+                    <StackPanel Orientation="Horizontal" Spacing="9">
+                        <Viewbox Width="19" Height="19"><Path Data="M12 2L22 7L12 12L2 7ZM2 12L12 17L22 12M2 17L12 22L22 17" Stroke="#13826D" StrokeThickness="1.8" /></Viewbox>
+                        <TextBlock Text="资源包" Foreground="#264B45" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="link wide" Command="{Binding OpenFolderCommand}" CommandParameter="screenshots" Padding="4,9">
+                    <StackPanel Orientation="Horizontal" Spacing="9">
+                        <Viewbox Width="19" Height="19"><Path Data="M2 4H22V20H2ZM2 17L8 11L13 16L16 13L22 19M16 7A1.5 1.5 0 1 0 16 10A1.5 1.5 0 1 0 16 7" Stroke="#13826D" StrokeThickness="1.8" /></Viewbox>
+                        <TextBlock Text="截图" Foreground="#264B45" />
+                    </StackPanel>
+                </Button>
+            </UniformGrid>
+        </Border>
+        <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="16">
+            <Border Classes="card" Padding="20,14">
+                <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="section" Text="当前配置" VerticalAlignment="Center" />
+                        <Button Classes="link" Grid.Column="1" Content="编辑配置  ›" Command="{Binding NavigateCommand}"
+                                CommandParameter="{x:Static vm:Pages.Profiles}" />
+                    </Grid>
+                    <StackPanel Grid.Row="1" Spacing="8" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Current.Name}" FontSize="19" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="hint" Text="{Binding Current.Launch.MaximumMemoryMb, StringFormat='最大内存   {0} MiB'}" />
+                        <TextBlock Classes="hint" Text="{Binding GameDirectory}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                   ToolTip.Tip="{Binding GameDirectory}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <Border Grid.Column="1" Classes="card" Padding="20,14">
+                <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="最近游玩" Classes="section" VerticalAlignment="Center" />
+                        <Button Classes="link" Grid.Column="1" Content="查看存档  ›" Command="{Binding NavigateCommand}"
+                                CommandParameter="{x:Static vm:Pages.Worlds}" />
+                    </Grid>
+                    <StackPanel Grid.Row="1" VerticalAlignment="Center" Spacing="6" IsVisible="{Binding !Recent.Length}">
+                        <TextBlock Text="暂无游玩记录" FontWeight="SemiBold" />
+                        <TextBlock Classes="hint" Text="启用快速启动后，最近进入的世界会显示在这里。" />
+                    </StackPanel>
+                    <ScrollViewer Grid.Row="1" IsEnabled="{Binding !IsBusy}">
+                        <ItemsControl ItemsSource="{Binding Recent}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="local:RecentWorld">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Margin="0,3">
+                                        <Button Classes="wide" HorizontalContentAlignment="Left" Click="LaunchWorld">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Detail}" FontSize="11" Opacity="0.7" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Grid.Column="1" Content="☆" ToolTip.Tip="固定或取消固定" Click="PinWorld" />
+                                        <Button Grid.Column="2" Content="×" ToolTip.Tip="移出列表" Click="ForgetWorld" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

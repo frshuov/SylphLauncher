@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SylphLauncher.Desktop.ViewModels"
+             xmlns:core="using:SylphLauncher.Core"
+             xmlns:local="using:SylphLauncher.Desktop"
+             x:Class="SylphLauncher.Desktop.Views.NewsPage" x:DataType="vm:MainViewModel">
+    <Border Classes="card">
+        <Grid ColumnDefinitions="320,*" ColumnSpacing="20" Margin="0" Loaded="OnNewsLoaded"
+              DataContext="{Binding News}" x:DataType="vm:NewsViewModel">
+            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <ComboBox SelectedIndex="{Binding Category}">
+                        <ComboBoxItem Content="游戏新闻" />
+                        <ComboBoxItem Content="全部更新日志" />
+                        <ComboBoxItem Content="正式版更新日志" />
+                    </ComboBox>
+                    <Button Grid.Column="1" Content="刷新" Command="{Binding LoadCommand}" />
+                </Grid>
+                <TextBox Grid.Row="1" Text="{Binding Search}" PlaceholderText="搜索标题或版本号" />
+                <ListBox Grid.Row="2" ItemsSource="{Binding Articles}" SelectedItem="{Binding Selected}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="core:LauncherArticle">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Converter={x:Static local:DisplayText.ArticleSubtitle}}" Opacity="0.7" FontSize="12" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+            <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="14">
+                <TextBlock Text="{Binding Selected.Title}" TextWrapping="Wrap" FontSize="22" FontWeight="SemiBold" />
+                <ScrollViewer Grid.Row="1">
+                    <SelectableTextBlock Text="{Binding Body}" TextWrapping="Wrap" LineHeight="24" Margin="0,0,12,0" />
+                </ScrollViewer>
+                <Button Grid.Row="2" Content="在官网阅读" Command="{Binding OpenCommand}"
+                        IsVisible="{Binding Selected.Link, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

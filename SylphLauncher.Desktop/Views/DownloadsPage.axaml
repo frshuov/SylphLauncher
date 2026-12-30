@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SylphLauncher.Desktop.ViewModels"
+             xmlns:core="using:SylphLauncher.Core"
+             xmlns:local="using:SylphLauncher.Desktop"
+             x:Class="SylphLauncher.Desktop.Views.DownloadsPage" x:DataType="vm:MainViewModel">
+    <Grid ColumnDefinitions="*,326" ColumnSpacing="16" IsEnabled="{Binding !IsBusy}">
+        <Border Classes="card" Padding="16">
+            <Grid RowDefinitions="Auto,*" RowSpacing="14">
+                <Grid ColumnDefinitions="108,*,Auto" ColumnSpacing="8">
+                    <ComboBox ItemsSource="{Binding Versions.Filters}" SelectedItem="{Binding Versions.Filter}" />
+                    <TextBox Grid.Column="1" PlaceholderText="搜索版本号" Text="{Binding Versions.Search}" />
+                    <Button Grid.Column="2" Content="刷新" Command="{Binding RefreshCommand}" />
+                </Grid>
+                <TextBlock Grid.Row="1" Text="没有匹配的版本，请修改搜索条件或刷新列表。" Classes="hint"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !Versions.Items.Count}" />
+                <ListBox x:Name="AvailableVersions" Grid.Row="1" ItemsSource="{Binding Versions.Items}"
+                         SelectedItem="{Binding Versions.Candidate}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="core:GameVersion">
+                            <Grid ColumnDefinitions="*,Auto,96" ColumnSpacing="8" Margin="0,4">
+                                <TextBlock Text="{Binding Id}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+                                <TextBlock Grid.Column="1" IsVisible="{Binding IsLocal}" Text="本地" Foreground="#087562" />
+                                <TextBlock Grid.Column="2" HorizontalAlignment="Right" Classes="hint"
+                                           Text="{Binding Converter={x:Static local:DisplayText.VersionType}}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+        <ScrollViewer Grid.Column="1">
+            <StackPanel Spacing="14">
+                <Border Classes="card">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="section" VerticalAlignment="Center" Text="Minecraft" />
+                            <Button Grid.Column="1" Classes="link" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Pages.Settings}"
+                                Content="{Binding Settings.DownloadSource, Converter={x:Static local:DisplayText.SourceName}}" />
+                        </Grid>
+                        <TextBlock FontSize="25" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   Text="{Binding Versions.Candidate.Id, FallbackValue=请选择版本}" />
+                        <Button Content="安装或修复原版" Classes="wide primary" Command="{Binding InstallCommand}"
+                                IsEnabled="{Binding Versions.Candidate, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <Button Content="下载服务端" Classes="wide" Click="DownloadServer"
+                                IsEnabled="{Binding Versions.Candidate, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="card">
+                    <StackPanel Spacing="14">
+                        <TextBlock Text="模组加载器" Classes="section" />
+                        <StackPanel Spacing="10" IsEnabled="{Binding Versions.SupportsLoaders}">
+                            <Grid ColumnDefinitions="*,104" ColumnSpacing="8">
+                                <ComboBox ItemsSource="{Binding Versions.LoaderTypes}" SelectedItem="{Binding Versions.LoaderType}" />
+                                <Button Grid.Column="1" Classes="wide" Content="查询版本" Command="{Binding QueryLoadersCommand}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,104" ColumnSpacing="8">
+                                <ComboBox ItemsSource="{Binding Versions.Loaders}" SelectedItem="{Binding Versions.SelectedLoader}"
+                                          PlaceholderText="选择加载器版本">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="core:ModLoader"><TextBlock Text="{Binding Version}" /></DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Grid.Column="1" Classes="wide" Content="安装加载器" Command="{Binding InstallLoaderCommand}"
+                                        IsEnabled="{Binding Versions.SelectedLoader, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            </Grid>
+                        </StackPanel>
+                        <TextBlock Classes="hint" Text="加载器会作为独立版本安装。安装完成后，当前配置将使用新版本。" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

@@ -21,6 +21,8 @@ public sealed partial class LauncherSettings : ObservableObject
     };
 
     public string GameDirectory { get; set; } = Path.Combine(Root, ".minecraft");
+    [ObservableProperty] public partial DownloadSource DownloadSource { get; set; }
+    public int ParallelDownloads { get; set; } = 8;
     public string ClientId { get; set; } = "";
     public string? AccountId { get; set; }
     public ObservableCollection<SavedSkin> Skins { get; set; } = [];
@@ -39,6 +41,9 @@ public sealed partial class LauncherSettings : ObservableObject
         var settings = JsonSerializer.Deserialize<LauncherSettings>(json, JsonOptions);
         if (settings == null || !Path.IsPathFullyQualified(settings.GameDirectory))
             throw new InvalidDataException("设置中的游戏目录无效。");
+        if (!Enum.IsDefined(settings.DownloadSource))
+            settings.DownloadSource = DownloadSource.Official;
+        settings.ParallelDownloads = Math.Clamp(settings.ParallelDownloads, 1, 32);
 
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;

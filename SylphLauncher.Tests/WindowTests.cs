@@ -26,7 +26,7 @@ public sealed class WindowTests
     {
         var model = new MainViewModel(new LauncherSettings());
         await model.SignInCommand.ExecuteAsync(null);
-        Assert.Equal("请先在设置中填写微软应用的客户端 ID。", model.Status);
+        Assert.Equal("请先在账号管理中填写微软应用的客户端 ID。", model.Status);
         Assert.Null(model.Account);
     }
 
@@ -34,22 +34,58 @@ public sealed class WindowTests
         AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
 
     [AvaloniaFact]
+    public void SourceAndVersionPickersUpdateIndependentSelections()
+    {
+        var model = new MainViewModel(new LauncherSettings());
+        model.Versions.Replace([new("1.21.1", Core.VersionKind.Release, true, true),
+            new("1.20.1", Core.VersionKind.Release, false)], "1.21.1");
+        var window = new MainWindow { DataContext = model, Width = 940, Height = 640 };
+        window.Show();
+        try
+        {
+            var navigation = window.FindControl<ListBox>("Navigation")!;
+            navigation.SelectedIndex = Pages.Settings;
+            Dispatcher.UIThread.RunJobs();
+            var settings = Assert.IsType<SettingsPage>(((NavigationItem)navigation.SelectedItem!).View);
+            settings.FindControl<ComboBox>("SourcePicker")!.SelectedIndex = 1;
+            Assert.Equal(Core.DownloadSource.BmclApi, model.Settings.DownloadSource);
+            model.NavigateCommand.Execute(Pages.Downloads);
+            Dispatcher.UIThread.RunJobs();
+            var download = Assert.IsType<DownloadsPage>(((NavigationItem)navigation.SelectedItem!).View);
+            download.FindControl<ListBox>("AvailableVersions")!.SelectedIndex = 1;
+            Assert.Equal("1.20.1", model.Versions.Candidate?.Id);
+            Assert.Equal("1.21.1", model.Current.Version);
+            model.NavigateCommand.Execute(Pages.Home);
+            Dispatcher.UIThread.RunJobs();
+            var home = Assert.IsType<HomePage>(((NavigationItem)navigation.SelectedItem!).View);
+            Assert.True(home.FindControl<Button>("Play")!.Bounds.Height >= 40);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public void RenderPagesWithTheCurrentInstallation()
     {
         var model = new MainViewModel(new LauncherSettings());
         model.Versions.Replace([new("26.4.1", Core.VersionKind.Release, true, true, true),
             new("26.4", Core.VersionKind.Release, false), new("1.21.5", Core.VersionKind.Release, false)], "26.4.1");
-        var window = new MainWindow { DataContext = model };
+        var window = new MainWindow { DataContext = model, Width = 940, Height = 640 };
         window.Show();
         try
         {
-            foreach (var page in new[] { 0, 1, 2, 5, 6 })
+            foreach (var page in new[] { Pages.Home, Pages.Profiles, Pages.Versions, Pages.Downloads, Pages.Mods, Pages.Worlds,
+                         Pages.Skins, Pages.Logs, Pages.Settings, Pages.Accounts })
             {
                 model.Page = page;
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
-                using var image = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(1000, 760));
+                using var image = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(940, 640));
                 image.Render(window);
+                var navigation = window.FindControl<ListBox>("Navigation")!;
+                var item = Assert.IsType<NavigationItem>(navigation.SelectedItem);
+                Assert.Equal(page, navigation.SelectedIndex);
+                Assert.True(item.View.Bounds.Width > 500);
+                Assert.Same(model, item.View.DataContext);
                 Assert.Same(model.Current, window.FindControl<ComboBox>("Installations")!.SelectedItem);
             }
         }

@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SylphLauncher.Desktop.ViewModels"
+             xmlns:core="using:SylphLauncher.Core"
+             xmlns:local="using:SylphLauncher.Desktop"
+             x:Class="SylphLauncher.Desktop.Views.VersionsPage" x:DataType="vm:MainViewModel">
+    <Grid ColumnDefinitions="*,310" ColumnSpacing="16" IsEnabled="{Binding !IsBusy}">
+        <Border Classes="card" Padding="16">
+            <Grid RowDefinitions="Auto,*" RowSpacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBox PlaceholderText="搜索本地版本" Text="{Binding Versions.LocalSearch}" />
+                    <Button Grid.Column="1" Content="重新扫描" Command="{Binding RescanCommand}" />
+                </Grid>
+                <ListBox Grid.Row="1" ItemsSource="{Binding Versions.Installed}" SelectedItem="{Binding Versions.LocalSelection}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="core:GameVersion">
+                            <Grid ColumnDefinitions="Auto,*" Margin="0,4" ColumnSpacing="12">
+                                <Border Background="#E6F4ED" Width="36" Height="36" CornerRadius="8">
+                                    <Path Data="M10 1L19 6V16L10 21L1 16V6ZM1 6L10 11L19 6M10 11V21" Stroke="#197965"
+                                          StrokeThickness="1.5" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                </Border>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{Binding Id}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+                                    <TextBlock Classes="hint" Text="{Binding Converter={x:Static local:DisplayText.VersionType}}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12"
+                            IsVisible="{Binding !Versions.Installed.Length}">
+                    <TextBlock Classes="hint" Text="没有找到本地版本" />
+                    <Button Content="前往下载" HorizontalAlignment="Center" Command="{Binding NavigateCommand}"
+                            CommandParameter="{x:Static vm:Pages.Downloads}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+        <ScrollViewer Grid.Column="1">
+            <StackPanel Spacing="14">
+                <Border Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="hint" Text="所选版本" />
+                        <TextBlock Text="{Binding Versions.LocalSelection.Id, FallbackValue=尚未选择}" TextWrapping="Wrap"
+                                   FontWeight="SemiBold" FontSize="19" />
+                        <StackPanel Spacing="10" IsEnabled="{Binding Versions.LocalSelection, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <Button Classes="wide primary" Content="设为启动版本" Command="{Binding UseVersionCommand}" />
+                            <Button Classes="wide" Content="检查并修复" Command="{Binding RepairCommand}" />
+                            <Button Classes="wide" Content="打开版本目录" Command="{Binding OpenFolderCommand}" CommandParameter="version" />
+                            <Button Classes="wide" Content="归档版本" Click="ArchiveVersion" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Classes="card" IsVisible="{Binding ArchivedVersions.Length}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Classes="section" Text="已归档" />
+                        <ComboBox ItemsSource="{Binding ArchivedVersions}" SelectedItem="{Binding SelectedArchive}" />
+                        <Button Classes="wide" Content="恢复版本" Command="{Binding RestoreVersionCommand}" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="card">
+                    <StackPanel Spacing="10">
+                        <TextBlock Classes="section" Text="游戏目录" />
+                        <TextBlock Classes="hint" Text="{Binding GameDirectory}" ToolTip.Tip="{Binding GameDirectory}"
+                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                        <Button Content="下载其他版本" Classes="wide" Command="{Binding NavigateCommand}"
+                                CommandParameter="{x:Static vm:Pages.Downloads}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

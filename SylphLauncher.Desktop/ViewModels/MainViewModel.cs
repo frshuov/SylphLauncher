@@ -13,19 +13,19 @@ namespace SylphLauncher.Desktop.ViewModels;
 
 public partial class MainViewModel : ViewModelBase
 {
-    private GameLauncher _launcher;
+    private GameLauncher Launcher => new(Settings.GameDirectory, Settings.DownloadSource, Settings.ParallelDownloads);
     private CancellationTokenSource? _operation;
-    private bool _selecting;
 
     public MainViewModel(LauncherSettings settings)
     {
         Settings = settings;
         SelectedSkin = settings.Skins.FirstOrDefault();
-        _launcher = new GameLauncher(settings.GameDirectory);
         Current = settings.Installations.FirstOrDefault(i => i.Id == settings.SelectedId)
             ?? settings.Installations[0];
         Versions.PropertyChanged += (_, change) =>
         {
+            if (change.PropertyName == nameof(Versions.Selected))
+                OnPropertyChanged(nameof(PlayLabel));
             if (_selecting || change.PropertyName != nameof(Versions.Selected) || Versions.Selected == null)
                 return;
             Current.Version = Versions.Selected.Id;
@@ -38,93 +38,21 @@ public partial class MainViewModel : ViewModelBase
     }
 
     public LauncherSettings Settings { get; }
-    public VersionListViewModel Versions { get; } = new();
     public NewsViewModel News { get; } = new();
-    public string GameDirectory => _launcher.GameDirectory;
-    public string WorkingDirectory => _launcher.GetWorkingDirectory(
+    public string GameDirectory => Settings.GameDirectory;
+    public string WorkingDirectory => Launcher.GetWorkingDirectory(
         Versions.Selected?.Id ?? Current.Version ?? "default", Current.Launch);
     public RecentWorld[] Recent => Current.Recent.OrderByDescending(item => item.Pinned).ToArray();
 
     [ObservableProperty] public partial Installation Current { get; private set; }
     [ObservableProperty] public partial int Page { get; set; }
-    [ObservableProperty] public partial string Status { get; set; } = "";
+    [ObservableProperty] public partial string Status { get; set; } = "准备就绪";
     [ObservableProperty] public partial bool IsBusy { get; private set; }
     [ObservableProperty] public partial bool IsRunning { get; private set; }
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIndeterminate))]
     public partial double Progress { get; private set; }
     public bool IsIndeterminate => Progress <= 0 || Progress >= 1;
-
-    public int Channel
-    {
-        get => Current.Channel;
-        set
-        {
-            if (value is < 0 or > 2 || Current.Channel == value)
-                return;
-            Current.Channel = value;
-            OnPropertyChanged();
-            if (value != 0)
-                SelectVersion();
-        }
-    }
-
-    public void SelectInstallation(Installation installation)
-    {
-        if (Current == installation || IsBusy) return;
-        Current = installation;
-        LocalWorlds = [];
-        SelectedWorld = null;
-        Settings.SelectedId = installation.Id;
-        OnPropertyChanged(nameof(Channel));
-        OnPropertyChanged(nameof(Recent));
-        SelectVersion();
-        LogText = "";
-    }
-
-    [RelayCommand]
-    private void NewInstallation(string? mode)
-    {
-        var installation = mode == "copy" ? Current.Copy() : new Installation
-        {
-            Name = $"新配置 {Settings.Installations.Count + 1}",
-            Version = Versions.Selected?.Id
-        };
-        Settings.Installations.Add(installation);
-        SelectInstallation(installation);
-        Page = 1;
-    }
-
-    public void RemoveInstallation()
-    {
-        if (Settings.Installations.Count <= 1 || IsBusy) return;
-        var previous = Current;
-        SelectInstallation(Settings.Installations.First(i => i != previous));
-        Settings.Installations.Remove(previous);
-        previous.Icon?.Dispose();
-        Save();
-    }
-
-    private void SelectVersion()
-    {
-        _selecting = true;
-        try
-        {
-            var id = Current.Channel == 0 ? Current.Version : Versions.Latest(Current.Channel) ?? Current.Version;
-            Versions.Select(id);
-            if (id != null && Versions.Selected?.Id != id)
-            {
-                Versions.Selected = null;
-                Status = $"找不到 {id}，请刷新或选择其他版本。";
-            }
-            else if (Versions.Selected != null)
-                Current.Version = Versions.Selected.Id;
-        }
-        finally
-        {
-            _selecting = false;
-        }
-    }
 
     public async Task InitializeAsync()
     {
@@ -133,76 +61,40 @@ public partial class MainViewModel : ViewModelBase
             await RestoreAccountsAsync();
     }
 
-    public async Task ChangeDirectoryAsync(string directory)
+    [RelayCommand]
+    private void Navigate(int page) => Page = page;
+
+    [RelayCommand]
+    private Task PlayAsync()
     {
-        _launcher = new GameLauncher(directory);
-        Settings.GameDirectory = GameDirectory;
-        LogText = "";
-        OnPropertyChanged(nameof(GameDirectory));
-        await LoadVersionsAsync(Settings.LocalOnly);
+        if (Versions.Selected == null)
+        {
+            Page = Pages.Downloads;
+            return Task.CompletedTask;
+        }
+        if (!Versions.Selected.IsLocal && Account == null)
+            return InstallVersionAsync(Versions.Selected, null);
+        return LaunchAsync(null);
     }
 
-    [RelayCommand]
-    private Task RefreshAsync() => LoadVersionsAsync(false);
-
-    private Task LoadVersionsAsync(bool localOnly) => RunAsync("正在获取版本列表…", async token =>
+    public string PlayLabel => Versions.Selected switch
     {
-        var versions = _launcher.GetLocalVersions();
-        if (!localOnly)
-        {
-            try
-            {
-                versions = await _launcher.GetVersionsAsync(token);
-                Status = "请选择版本，可直接安装或启动。";
-            }
-            catch (Exception ex) when (!token.IsCancellationRequested && versions.Count > 0)
-            {
-                Settings.LocalOnly = true;
-                Status = $"无法获取在线列表，已切换为本地启动。{ErrorMessages.For(ex)}";
-            }
-        }
-        else Status = versions.Count == 0 ? "本地没有版本，点击刷新获取在线列表。" : "已载入本地版本。";
-
-        _selecting = true;
-        Versions.Replace(versions, Current.Version);
-        SelectVersion();
-    });
-
-    [RelayCommand]
-    private Task QueryLoadersAsync() => RunAsync("正在查询可用的加载器…", async token =>
-    {
-        var version = GetSelectedVersion();
-        Versions.SetLoaders([]);
-        var loaders = await ModLoader.GetVersionsAsync(Versions.LoaderType, version.Id, token);
-        Versions.SetLoaders(loaders);
-        Status = loaders.Count == 0 ? "没有兼容的加载器。" : $"找到 {loaders.Count} 个可用版本。";
-    });
-
-    [RelayCommand]
-    private Task InstallAsync() => InstallVersionAsync(null);
-
-    [RelayCommand]
-    private Task InstallLoaderAsync() => Versions.SelectedLoader is { } loader
-        ? InstallVersionAsync(loader)
-        : Task.CompletedTask;
-
-    private Task InstallVersionAsync(ModLoader? loader) => RunAsync("正在检查并安装游戏文件…", async token =>
-    {
-        var version = GetSelectedVersion();
-        var progress = new Progress<double>(value => Progress = value);
-        var id = await Task.Run(() =>
-            _launcher.InstallAsync(version.Id, Current.Launch, loader, progress, token), token);
-        Versions.MarkInstalled(version.Id);
-        if (id != version.Id)
-            Versions.MarkInstalled(id);
-        Status = $"{id} 已安装。";
-    });
+        null => "下载游戏",
+        { IsLocal: false } when Account == null => "安装游戏",
+        _ => LaunchLabel
+    };
 
     [RelayCommand]
     private Task LaunchAsync(RecentWorld? recent) => RunAsync("正在准备启动…", async token =>
     {
         var version = recent == null ? GetSelectedVersion() : Versions.Find(recent.Version)
             ?? throw new InvalidOperationException("找不到上次游玩的版本，请刷新版本列表。");
+        if (Account == null && string.IsNullOrWhiteSpace(Settings.ClientId))
+        {
+            Page = Pages.Accounts;
+            Status = "启动游戏需要登录，可先在下载页安装或修复文件。";
+            return;
+        }
         var player = await GetPlayerAsync(token);
         if (Settings.LocalOnly && !version.IsLocal)
             throw new InvalidOperationException("请先安装此版本，或取消仅使用本地文件。");
@@ -216,9 +108,10 @@ public partial class MainViewModel : ViewModelBase
         Status = "正在检查游戏和 Java…";
         var launch = player.IsDemo ? new LaunchOptions { WorkingDirectory = "demo" } : Current.Launch;
         lock (_output) _output.Clear();
-        using var game = await Task.Run(() => _launcher.LaunchAsync(version.Id, player, launch,
+        using var game = await Task.Run(() => Launcher.LaunchAsync(version.Id, player, launch,
             Settings.LocalOnly, progress, token, recent?.World, log, AppendOutput), token);
         IsRunning = true;
+        Progress = 0;
         if (!version.IsLocal && Versions.Selected?.Id == version.Id)
             Versions.MarkInstalled(version.Id);
         Current.LastPlayed = DateTimeOffset.Now;
@@ -229,11 +122,11 @@ public partial class MainViewModel : ViewModelBase
         ShowOutput = true;
         Save();
         Status = $"Minecraft {version.Id} 正在运行。";
-        if (Settings.OpenLogOnLaunch) Page = 4;
+        if (Settings.OpenLogOnLaunch) Page = Pages.Logs;
         await game.WaitForExitAsync();
         lock (_output) LogText = _output.ToString();
         if (game.ExitCode != 0)
-            Page = 4;
+            Page = Pages.Logs;
         Status = game.ExitCode == 0 ? "游戏已退出。" : $"游戏异常退出，退出码 {game.ExitCode}。请查看游戏日志。";
         if (log != null && File.Exists(log))
         {
@@ -296,6 +189,7 @@ public partial class MainViewModel : ViewModelBase
         finally
         {
             _operation = null;
+            Progress = 0;
             IsRunning = false;
             IsBusy = false;
         }
@@ -324,7 +218,12 @@ public partial class MainViewModel : ViewModelBase
     {
         try
         {
-            var path = folder == null ? GameDirectory : Path.Combine(WorkingDirectory, folder);
+            var path = folder switch
+            {
+                null => GameDirectory,
+                "version" when Versions.LocalSelection is { } version => Path.Combine(GameDirectory, "versions", version.Id),
+                _ => Path.Combine(WorkingDirectory, folder)
+            };
             Directory.CreateDirectory(path);
             Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose();
         }
