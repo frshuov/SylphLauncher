@@ -1,0 +1,85 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using SylphLauncher.Desktop;
+using SylphLauncher.Desktop.ViewModels;
+using SylphLauncher.Desktop.Views;
+
+[assembly: AvaloniaTestApplication(typeof(SylphLauncher.Tests.WindowTests))]
+
+namespace SylphLauncher.Tests;
+
+public sealed class WindowTests
+{
+    public static AppBuilder BuildAvaloniaApp() =>
+        AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
+
+    [AvaloniaFact]
+    public void RenderPagesWithTheCurrentInstallation()
+    {
+        var model = new MainViewModel(new LauncherSettings());
+        model.Versions.Replace([new("26.4.1", Core.VersionKind.Release, true, true, true),
+            new("26.4", Core.VersionKind.Release, false), new("1.21.5", Core.VersionKind.Release, false)], "26.4.1");
+        var window = new MainWindow { DataContext = model };
+        window.Show();
+        try
+        {
+            foreach (var page in new[] { 0, 1, 2, 5, 6 })
+            {
+                model.Page = page;
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                using var image = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(1000, 760));
+                image.Render(window);
+                Assert.Same(model.Current, window.FindControl<ComboBox>("Installations")!.SelectedItem);
+            }
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void RotateBothSkinModels()
+    {
+        using var texture = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(64, 64));
+        var preview = new SkinPreview { Skin = texture };
+        preview.Measure(new Size(240, 360));
+        preview.Arrange(new Rect(0, 0, 240, 360));
+        using var frame = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(240, 360));
+        foreach (var slim in new[] { true, false })
+        foreach (var angle in new[] { -90, -25, 0, 90, 180 })
+        {
+            preview.Slim = slim;
+            preview.Angle = angle;
+            frame.Render(preview);
+        }
+    }
+
+    [AvaloniaFact]
+    public void InstallationPickerFollowsCreationAndSelection()
+    {
+        var settings = new LauncherSettings();
+        var model = new MainViewModel(settings);
+        var first = model.Current;
+        var window = new MainWindow { DataContext = model };
+        window.Show();
+        try
+        {
+            var picker = window.FindControl<ComboBox>("Installations")!;
+            Assert.Same(first, picker.SelectedItem);
+            model.NewInstallationCommand.Execute("copy");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(model.Current, picker.SelectedItem);
+            Assert.NotSame(first, picker.SelectedItem);
+            Assert.Equal(1, model.Page);
+            picker.SelectedIndex = 0;
+            Assert.Same(first, model.Current);
+            Assert.Equal(2, settings.Installations.Count);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+}

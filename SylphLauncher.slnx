@@ -1,4 +1,5 @@
 <Solution>
-    <Project Path="SylphLauncher.Core/SylphLauncher.Core.csproj"/>
-    <Project Path="SylphLauncher.Desktop/SylphLauncher.Desktop.csproj"/>
+    <Project Path="SylphLauncher.Core/SylphLauncher.Core.csproj" />
+    <Project Path="SylphLauncher.Desktop/SylphLauncher.Desktop.csproj" />
+    <Project Path="SylphLauncher.Tests/SylphLauncher.Tests.csproj" />
 </Solution>
