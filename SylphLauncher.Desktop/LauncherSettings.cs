@@ -118,6 +118,10 @@ public sealed partial class LauncherSettings : ObservableObject
         if (settings.Installations.Count == 0 || settings.Installations.Any(i => i == null || i.Channel is < 0 or > 2) ||
             settings.Installations.DistinctBy(i => i.Id).Count() != settings.Installations.Count)
             throw new InvalidDataException("安装配置无效。");
+        settings._knownOfficialProfiles = settings.Installations
+            .Where(profile => profile.OfficialProfileId != null)
+            .Select(profile => profile.OfficialProfileId!)
+            .ToHashSet();
         return settings;
     }
 
