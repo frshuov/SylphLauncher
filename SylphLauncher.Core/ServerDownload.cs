@@ -17,9 +17,9 @@ public static class ServerDownload
         const string manifestUrl = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
         var manifest = await Http.GetFromJsonAsync<Manifest>(manifestUrl, token);
         var entry = manifest?.Versions.FirstOrDefault(v => v.Id == version)
-            ?? throw new InvalidOperationException("只能下载官方版本的服务端。");
+            ?? throw new LauncherException(LauncherError.UnofficialVersion);
         var info = await Http.GetFromJsonAsync<VersionInfo>(entry.Url, token);
-        var server = info?.Downloads.Server ?? throw new InvalidOperationException("此版本没有官方服务端。");
+        var server = info?.Downloads.Server ?? throw new LauncherException(LauncherError.ServerUnavailable);
         var temp = destination + $".{Guid.NewGuid():N}.part";
         try
         {
@@ -31,7 +31,7 @@ public static class ServerDownload
                 file.Position = 0;
                 var hash = await SHA1.HashDataAsync(file, token);
                 if (!hash.AsSpan().SequenceEqual(Convert.FromHexString(server.Sha1)))
-                    throw new InvalidDataException("服务端文件校验失败。");
+                    throw new LauncherException(LauncherError.ServerChecksumMismatch);
             }
             File.Move(temp, destination, true);
         }

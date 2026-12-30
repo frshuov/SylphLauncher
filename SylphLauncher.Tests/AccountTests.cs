@@ -46,7 +46,8 @@ public sealed class AccountTests
             var manager = new AccountManager(root.FullName);
             await manager.ConfigureAsync(Guid.NewGuid().ToString());
             Assert.Empty(await manager.ListAsync());
-            await Assert.ThrowsAsync<InvalidOperationException>(() => manager.PlayOfflineAsync("test"));
+            var error = await Assert.ThrowsAsync<LauncherException>(() => manager.PlayOfflineAsync("test"));
+            Assert.Equal(LauncherError.SignInRequired, error.Code);
         }
         finally { root.Delete(true); }
     }
@@ -82,7 +83,30 @@ public sealed class AccountTests
     {
         using var http = new HttpClient(new Stub(_ => Json("""{"name":"Steve","id":"test"}""")));
         var services = new MinecraftServices(http, "test");
-        await Assert.ThrowsAsync<InvalidDataException>(() => services.GetProfileAsync(CancellationToken.None));
+        var error = await Assert.ThrowsAsync<LauncherException>(() => services.GetProfileAsync(CancellationToken.None));
+        Assert.Equal(LauncherError.InvalidProfile, error.Code);
+    }
+
+    [Fact]
+    public async Task MissingProfileRetainsTheServiceFailure()
+    {
+        using var http = new HttpClient(new Stub(_ => new HttpResponseMessage(HttpStatusCode.NotFound)));
+        var services = new MinecraftServices(http, "test");
+        var error = await Assert.ThrowsAsync<LauncherException>(() => services.GetProfileAsync(CancellationToken.None));
+        Assert.Equal(LauncherError.ProfileNotFound, error.Code);
+        Assert.Equal(HttpStatusCode.NotFound, Assert.IsType<HttpRequestException>(error.InnerException).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("OPEN", false, RealmStatus.Open, true)]
+    [InlineData("CLOSED", false, RealmStatus.Closed, false)]
+    [InlineData("OPEN", true, RealmStatus.Expired, false)]
+    [InlineData("CLOSED", true, RealmStatus.Expired, false)]
+    public void ExpirationTakesPrecedenceOverRealmState(string state, bool expired, RealmStatus expected, bool canJoin)
+    {
+        var realm = new Realm(42, "World", "Owner", null, state, expired);
+        Assert.Equal(expected, realm.Status);
+        Assert.Equal(canJoin, realm.CanJoin);
     }
 
     [Fact]
@@ -117,10 +141,12 @@ public sealed class AccountTests
         using var leave = Realms.CreateRequest(player, "26.4.1", realm);
         Assert.Equal(HttpMethod.Delete, leave.Method);
         Assert.Equal("https://pc.realms.minecraft.net/invites/42", leave.RequestUri?.AbsoluteUri);
-        Assert.Throws<InvalidOperationException>(() =>
+        var owned = Assert.Throws<LauncherException>(() =>
             Realms.CreateRequest(player, "26.4.1", realm with { OwnerUuid = profile.Id }));
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.Equal(LauncherError.CannotLeaveRealm, owned.Code);
+        var unknown = Assert.Throws<LauncherException>(() =>
             Realms.CreateRequest(player, "26.4.1", realm with { OwnerUuid = null }));
+        Assert.Equal(LauncherError.CannotLeaveRealm, unknown.Code);
     }
 
     [Fact]

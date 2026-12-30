@@ -50,7 +50,7 @@ public partial class NewsViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            if (!fetch.IsCancellationRequested) Body = ex.Message;
+            if (!fetch.IsCancellationRequested) Body = ErrorMessages.For(ex);
         }
         finally
         {
@@ -66,12 +66,12 @@ public partial class NewsViewModel : ViewModelBase
         Body = item.ShortText ?? "";
         try
         {
-            var result = await LauncherContent.ReadAsync(item, read.Token);
-            if (!read.IsCancellationRequested) Body = result;
+            var html = await LauncherContent.GetBodyHtmlAsync(item, read.Token);
+            if (!read.IsCancellationRequested) Body = DisplayText.ArticleBody(item, html);
         }
         catch (Exception ex)
         {
-            if (!read.IsCancellationRequested) Body = item.ShortText + "\n" + ex.Message;
+            if (!read.IsCancellationRequested) Body = item.ShortText + "\n" + ErrorMessages.For(ex);
         }
         finally
         {

@@ -53,7 +53,18 @@ public sealed class InstallationTests
         var paths = new MinecraftPath(root) { BasePath = launcher.GetWorkingDirectory("1.21", options) };
         Assert.Equal(Path.Combine(root, "worlds"), paths.BasePath);
         Assert.Equal(new MinecraftPath(root).Library, paths.Library);
-        Assert.Throws<ArgumentException>(() => launcher.GetWorkingDirectory("..", options));
+        var error = Assert.Throws<LauncherException>(() => launcher.GetWorkingDirectory("..", options));
+        Assert.Equal(LauncherError.InvalidVersion, error.Code);
+    }
+
+    [Fact]
+    public void MissingJavaRetainsTheSelectedPath()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "java");
+        var options = new LaunchOptions { JavaPath = path };
+        var error = Assert.Throws<LauncherException>(() => options.GetJavaPath());
+        Assert.Equal(LauncherError.SelectedJavaNotFound, error.Code);
+        Assert.Equal(path, Assert.IsType<FileNotFoundException>(error.InnerException).FileName);
     }
 
     [Fact]

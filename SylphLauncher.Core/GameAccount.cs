@@ -5,7 +5,7 @@ namespace SylphLauncher.Core;
 public sealed class GameAccount
 {
     public string AccountId { get; }
-    public string Name => Profile?.Name ?? "试玩";
+    public string? Name => Profile?.Name;
     public PlayerProfile? Profile { get; private set; }
     public bool IsDemo => Profile == null;
     public bool IsOffline => _services == null;
@@ -46,5 +46,5 @@ public sealed class GameAccount
 
     private MinecraftServices Services => IsOnlinePlayer && ExpiresOn > DateTime.UtcNow
         ? _services!
-        : throw new InvalidOperationException("需要在线登录并拥有 Java 版才能管理外观。");
+        : throw new LauncherException(LauncherError.OnlineAccountRequired);
 }

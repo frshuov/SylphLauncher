@@ -76,7 +76,7 @@ public partial class MainViewModel
                 .Select(dir => new QuickPlay("singleplayer", dir.Name, dir.Name)).ToArray() : [];
             SelectedWorld = LocalWorlds.FirstOrDefault();
         }
-        catch (Exception ex) { Status = ex.Message; }
+        catch (Exception ex) { Status = ErrorMessages.For(ex); }
     }
 
     [RelayCommand]

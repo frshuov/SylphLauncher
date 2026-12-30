@@ -18,7 +18,7 @@ public sealed class GameLauncher(string gameDirectory)
     {
         if (string.IsNullOrWhiteSpace(version) || version is "." or ".." ||
             version.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-            throw new ArgumentException("无效的游戏版本名。");
+            throw new LauncherException(LauncherError.InvalidVersion);
 
         if (!string.IsNullOrWhiteSpace(options.WorkingDirectory))
             return Path.GetFullPath(options.WorkingDirectory.Trim(), GameDirectory);
@@ -91,7 +91,7 @@ public sealed class GameLauncher(string gameDirectory)
         IProgress<double> progress, CancellationToken cancellationToken)
     {
         if (loader != null && loader.GameVersion != version)
-            throw new ArgumentException("加载器与所选游戏版本不匹配。");
+            throw new LauncherException(LauncherError.LoaderVersionMismatch);
 
         var javaPath = options.GetJavaPath();
         var launcher = CreateLauncher(localOnly: false);
@@ -116,41 +116,42 @@ public sealed class GameLauncher(string gameDirectory)
     {
         if (player.IsOffline && (!localOnly || target?.Type is "multiplayer" or "realms" ||
                                  !string.IsNullOrWhiteSpace(options.Server)))
-            throw new InvalidOperationException("离线时只能运行本地游戏。");
+            throw new LauncherException(LauncherError.OfflineLaunchRestricted);
         if (player.IsDemo && (localOnly || target != null || HasCustomArguments(options)))
-            throw new InvalidOperationException("试玩仅支持在线启动最新原版，使用默认 Java 和参数。");
+            throw new LauncherException(LauncherError.DemoLaunchRestricted);
         if (player.ExpiresOn <= DateTime.UtcNow)
-            throw new InvalidOperationException("登录已过期，请重新登录。");
+            throw new LauncherException(LauncherError.SessionExpired);
         options.Validate();
         var javaPath = options.GetJavaPath();
         var launcher = CreateLauncher(localOnly);
         var directory = GetWorkingDirectory(version, options);
         if (player.IsDemo && (await launcher.GetAllVersionsAsync(cancellationToken)).LatestReleaseName != version)
-            throw new InvalidOperationException("请选择最新正式版试玩。");
+            throw new LauncherException(LauncherError.DemoRequiresLatestRelease);
         var game = await launcher.GetVersionAsync(version, cancellationToken);
         if (!localOnly)
             await InstallFilesAsync(launcher, game, javaPath, progress, cancellationToken);
 
         javaPath ??= launcher.GetJavaPath(game) ?? launcher.GetDefaultJavaPath();
         if (!File.Exists(javaPath))
-            throw new FileNotFoundException("未找到 Java，请安装或修复游戏，或在设置中指定 Java。");
-        if (!File.Exists(launcher.MinecraftPath.GetVersionJarPath(game.MainJarId)))
-            throw new FileNotFoundException("缺少游戏主文件，请先修复游戏。");
+            throw new LauncherException(LauncherError.JavaNotFound, new FileNotFoundException(null, javaPath));
+        var gameJar = launcher.MinecraftPath.GetVersionJarPath(game.MainJarId);
+        if (!File.Exists(gameJar))
+            throw new LauncherException(LauncherError.GameJarNotFound, new FileNotFoundException(null, gameJar));
 
         Directory.CreateDirectory(directory);
         if (player.ExpiresOn <= DateTime.UtcNow)
-            throw new InvalidOperationException("登录已过期，请重新登录。");
+            throw new LauncherException(LauncherError.SessionExpired);
         var launch = BuildOptions(player, options, directory, javaPath, target, quickPlayLog);
         using var template = launcher.BuildProcess(game, launch);
         var start = template.StartInfo;
         if ((target?.Type == "singleplayer" && !start.Arguments.Contains("--quickPlaySingleplayer")) ||
             (target?.Type == "realms" && !start.Arguments.Contains("--quickPlayRealms")))
-            throw new InvalidOperationException("当前版本不支持该快速启动方式。");
+            throw new LauncherException(LauncherError.QuickPlayUnsupported);
         cancellationToken.ThrowIfCancellationRequested();
         start.UseShellExecute = false;
         start.CreateNoWindow = true;
         start.RedirectStandardOutput = start.RedirectStandardError = output != null;
-        var process = Process.Start(start) ?? throw new InvalidOperationException("无法启动 Java 进程。");
+        var process = Process.Start(start) ?? throw new LauncherException(LauncherError.JavaStartFailed);
         if (output != null)
         {
             var accessToken = player.Session.AccessToken;

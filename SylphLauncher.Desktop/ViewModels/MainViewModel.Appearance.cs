@@ -79,7 +79,7 @@ public partial class MainViewModel
             uri.Host != "textures.minecraft.net" || !uri.AbsolutePath.StartsWith("/texture/"))
             throw new InvalidOperationException("没有可下载的当前皮肤。");
         var data = await Textures.GetByteArrayAsync("https://textures.minecraft.net" + uri.AbsolutePath, token);
-        await SaveSkinAsync(data, player.Name, active.Variant == "SLIM", token);
+        await SaveSkinAsync(data, player.Profile.Name, active.Variant == "SLIM", token);
     });
 
     [RelayCommand]

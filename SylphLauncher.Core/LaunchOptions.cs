@@ -23,18 +23,20 @@ public sealed class LaunchOptions
             return null;
 
         var path = Path.GetFullPath(JavaPath.Trim());
-        return File.Exists(path) ? path : throw new FileNotFoundException("找不到所选的 Java 可执行文件。", path);
+        if (!File.Exists(path))
+            throw new LauncherException(LauncherError.SelectedJavaNotFound, new FileNotFoundException(null, path));
+        return path;
     }
 
     internal void Validate()
     {
         if (MinimumMemoryMb < 0 || MaximumMemoryMb <= 0 || MinimumMemoryMb > MaximumMemoryMb)
-            throw new ArgumentException("最大内存必须为正数，且不能小于初始内存。");
+            throw new LauncherException(LauncherError.InvalidMemory);
         if (Width <= 0 || Height <= 0)
-            throw new ArgumentException("窗口宽度和高度必须为正数。");
+            throw new LauncherException(LauncherError.InvalidResolution);
         if (Port is < 1 or > 65535)
-            throw new ArgumentException("端口范围为 1 至 65535。");
+            throw new LauncherException(LauncherError.InvalidPort);
         if (Server.Trim().Length > 0 && Uri.CheckHostName(Server.Trim()) == UriHostNameType.Unknown)
-            throw new ArgumentException("请只填写服务器域名或 IP 地址，端口单独填写。");
+            throw new LauncherException(LauncherError.InvalidServer);
     }
 }

@@ -13,6 +13,23 @@ namespace SylphLauncher.Tests;
 
 public sealed class WindowTests
 {
+    [Fact]
+    public void ArticleTextPreservesPlainNewsAndFormatsPatchNotes()
+    {
+        var article = new Core.LauncherArticle("News", "2026-01-01", "A < B", null, null, null, null, null, null);
+        Assert.Equal("A < B", DisplayText.ArticleBody(article, null));
+        Assert.Equal("A & B\nC", DisplayText.ArticleBody(article, "<p>A &amp; B</p><p>C</p>"));
+    }
+
+    [Fact]
+    public async Task SignInShowsTheDesktopMessageForInvalidClientId()
+    {
+        var model = new MainViewModel(new LauncherSettings());
+        await model.SignInCommand.ExecuteAsync(null);
+        Assert.Equal("请先在设置中填写微软应用的客户端 ID。", model.Status);
+        Assert.Null(model.Account);
+    }
+
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
 

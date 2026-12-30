@@ -10,10 +10,7 @@ using XboxAuthNet.Game.Msal;
 
 namespace SylphLauncher.Core;
 
-public sealed record SavedAccount(string Id, string Name)
-{
-    public override string ToString() => Name;
-}
+public sealed record SavedAccount(string Id, string Name);
 
 public sealed class AccountManager(string dataDirectory)
 {
@@ -27,7 +24,7 @@ public sealed class AccountManager(string dataDirectory)
     public async Task ConfigureAsync(string clientId)
     {
         if (!Guid.TryParse(clientId, out var id) || id == Guid.Empty)
-            throw new ArgumentException("请先在设置中填写微软应用的客户端 ID。");
+            throw new LauncherException(LauncherError.InvalidClientId);
         if (_app != null && id.ToString() == ClientId)
             return;
 
@@ -68,7 +65,7 @@ public sealed class AccountManager(string dataDirectory)
 
     public async Task<GameAccount> SignInAsync(string? accountId, CancellationToken token)
     {
-        var app = _app ?? throw new InvalidOperationException("请先配置微软客户端 ID。");
+        var app = _app ?? throw new LauncherException(LauncherError.ClientNotConfigured);
         AuthenticationResult result;
         if (accountId == null)
         {
@@ -78,15 +75,15 @@ public sealed class AccountManager(string dataDirectory)
         else
         {
             var account = await app.GetAccountAsync(accountId)
-                ?? throw new InvalidOperationException("找不到已保存的账号，请重新登录。");
+                ?? throw new LauncherException(LauncherError.AccountNotFound);
             result = await app.AcquireTokenSilent(MsalClientHelper.XboxScopes, account).ExecuteAsync(token);
         }
 
         var id = result.Account.HomeAccountId.Identifier;
         var xbox = await ExchangeAsync(app, result, Http, token);
-        var minecraft = xbox.Token ?? throw new InvalidOperationException("未获取到 Minecraft 登录令牌。");
-        if (string.IsNullOrWhiteSpace(minecraft.AccessToken))
-            throw new InvalidOperationException("Minecraft 登录失败。");
+        var minecraft = xbox.Token;
+        if (string.IsNullOrWhiteSpace(minecraft?.AccessToken))
+            throw new LauncherException(LauncherError.MissingMinecraftToken);
         var services = new MinecraftServices(Http, minecraft.AccessToken);
         var ownsGame = await services.OwnsJavaAsync(token);
         var players = ReadPlayers();
@@ -125,9 +122,9 @@ public sealed class AccountManager(string dataDirectory)
     public async Task<GameAccount> PlayOfflineAsync(string accountId)
     {
         if (await _app!.GetAccountAsync(accountId) == null)
-            throw new InvalidOperationException("请先登录微软账号。");
+            throw new LauncherException(LauncherError.SignInRequired);
         var player = ReadPlayers().Find(p => p.AccountId == accountId && p.ExpiresOn > DateTime.UtcNow)
-            ?? throw new InvalidOperationException("没有有效的本机授权，请联网登录。");
+            ?? throw new LauncherException(LauncherError.OfflineLicenseUnavailable);
         var session = MSession.CreateOfflineSession(player.Name);
         session.UUID = player.Uuid;
         var profile = new PlayerProfile(player.Uuid, player.Name, [], []);

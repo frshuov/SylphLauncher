@@ -86,7 +86,11 @@
                                 <Button Grid.Column="1" Content="添加微软账号" Command="{Binding SignInCommand}" />
                             </Grid>
                             <ComboBox ItemsSource="{Binding SavedAccounts}" SelectedItem="{Binding SelectedAccount}"
-                                      PlaceholderText="请在设置中配置微软客户端 ID" />
+                                      PlaceholderText="请在设置中配置微软客户端 ID">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="core:SavedAccount"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
                             <StackPanel Orientation="Horizontal" Spacing="8"
                                         IsEnabled="{Binding SelectedAccount, Converter={x:Static ObjectConverters.IsNotNull}}">
                                 <Button Content="切换账号" Command="{Binding SwitchAccountCommand}" />
@@ -121,7 +125,11 @@
                                 </Grid>
                                 <Grid ColumnDefinitions="*,104" ColumnSpacing="8">
                                     <ComboBox ItemsSource="{Binding Versions.Loaders}" SelectedItem="{Binding Versions.SelectedLoader}"
-                                              PlaceholderText="选择加载器版本" />
+                                              PlaceholderText="选择加载器版本">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="core:ModLoader"><TextBlock Text="{Binding Version}" /></DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
                                     <Button Grid.Column="1" Classes="wide" Content="安装加载器" Command="{Binding InstallLoaderCommand}"
                                             IsEnabled="{Binding Versions.SelectedLoader, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                 </Grid>
@@ -285,7 +293,7 @@
                                 <DataTemplate x:DataType="core:LauncherArticle">
                                     <StackPanel Spacing="4">
                                         <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
-                                        <TextBlock Text="{Binding Subtitle}" Opacity="0.7" FontSize="12" />
+                                        <TextBlock Text="{Binding Converter={x:Static local:DisplayText.ArticleSubtitle}}" Opacity="0.7" FontSize="12" />
                                     </StackPanel>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
@@ -346,7 +354,7 @@
                                 <DataTemplate x:DataType="core:Realm">
                                     <StackPanel Spacing="4">
                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding Summary}" />
+                                        <TextBlock Text="{Binding Converter={x:Static local:DisplayText.RealmSummary}}" />
                                         <TextBlock Text="{Binding Motd}" TextWrapping="Wrap" Opacity="0.7" />
                                     </StackPanel>
                                 </DataTemplate>

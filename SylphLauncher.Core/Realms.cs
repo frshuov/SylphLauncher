@@ -3,11 +3,24 @@ using System.Text.RegularExpressions;
 
 namespace SylphLauncher.Core;
 
+public enum RealmStatus
+{
+    Open,
+    Closed,
+    Expired
+}
+
 public sealed record Realm(long Id, string Name, string Owner, string? Motd, string State, bool Expired,
     string? OwnerUuid = null)
 {
-    public bool CanJoin => !Expired && State == "OPEN";
-    public string Summary => Owner + " · " + (Expired ? "已过期" : CanJoin ? "开放中" : "未开放");
+    public RealmStatus Status => (Expired, State) switch
+    {
+        (true, _) => RealmStatus.Expired,
+        (_, "OPEN") => RealmStatus.Open,
+        _ => RealmStatus.Closed
+    };
+
+    public bool CanJoin => Status == RealmStatus.Open;
 
     public bool CanLeave(PlayerProfile player) =>
         Id > 0 && Guid.TryParse(OwnerUuid, out var owner) && owner != Guid.Empty &&
@@ -43,19 +56,19 @@ internal static class Realms
 
     internal static HttpRequestMessage CreateRequest(GameAccount player, string release, Realm? leave = null)
     {
-        if (!player.IsOnlinePlayer || player.ExpiresOn <= DateTime.UtcNow)
-            throw new InvalidOperationException("请使用拥有 Java 版的账号在线登录。");
+        if (player.Profile is not { } profile || player.IsOffline || player.ExpiresOn <= DateTime.UtcNow)
+            throw new LauncherException(LauncherError.OnlineAccountRequired);
         if (!Regex.IsMatch(release, @"^[0-9]+(\.[0-9]+){1,2}$") ||
-            !Regex.IsMatch(player.Name, @"^[A-Za-z0-9_]{1,16}$"))
-            throw new InvalidOperationException("请先刷新正式版列表并检查账号。");
-        if (leave != null && !leave.CanLeave(player.Profile!))
-            throw new InvalidOperationException("只能退出由其他玩家拥有的 Realm。");
+            !Regex.IsMatch(profile.Name, @"^[A-Za-z0-9_]{1,16}$"))
+            throw new LauncherException(LauncherError.InvalidRealmRequest);
+        if (leave != null && !leave.CanLeave(profile))
+            throw new LauncherException(LauncherError.CannotLeaveRealm);
 
         const string host = "https://pc.realms.minecraft.net/";
         var request = leave == null ? new HttpRequestMessage(HttpMethod.Get, host + "worlds")
             : new HttpRequestMessage(HttpMethod.Delete, host + $"invites/{leave.Id}");
-        var sid = $"token:{player.Session.AccessToken}:{player.Profile!.Id}";
-        request.Headers.Add("Cookie", $"sid={sid};user={player.Name};version={release}");
+        var sid = $"token:{player.Session.AccessToken}:{profile.Id}";
+        request.Headers.Add("Cookie", $"sid={sid};user={profile.Name};version={release}");
         request.Headers.Add("Is-Prerelease", "false");
         return request;
     }

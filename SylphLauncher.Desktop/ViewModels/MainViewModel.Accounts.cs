@@ -23,7 +23,13 @@ public partial class MainViewModel
         SelectedRealm = null;
     }
 
-    public string PlayerName => Account == null ? "尚未登录" : Account.Name + (Account.IsOffline ? " · 离线" : "");
+    public string PlayerName => Account switch
+    {
+        null => "尚未登录",
+        { Profile: null } => "试玩",
+        { IsOffline: true } => $"{Account.Name} · 离线",
+        _ => Account.Profile.Name
+    };
     public string LaunchLabel => Account switch
     {
         null => "登录并启动",

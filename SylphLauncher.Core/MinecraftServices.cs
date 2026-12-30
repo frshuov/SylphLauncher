@@ -17,7 +17,7 @@ internal sealed class MinecraftServices(HttpClient http, string accessToken)
         using var response = await SendAsync(HttpMethod.Get, "entitlements/mcstore", null, token);
         var license = await response.Content.ReadFromJsonAsync<License>(token);
         if (license?.Items == null)
-            throw new InvalidDataException("无法读取游戏许可。");
+            throw new LauncherException(LauncherError.InvalidEntitlements);
         return license.Items.Any(item => item.Name is "game_minecraft" or "product_minecraft");
     }
 
@@ -27,7 +27,7 @@ internal sealed class MinecraftServices(HttpClient http, string accessToken)
         var profile = await response.Content.ReadFromJsonAsync<PlayerProfile>(token);
         if (profile == null || !Guid.TryParse(profile.Id, out var uuid) || uuid == Guid.Empty ||
             string.IsNullOrWhiteSpace(profile.Name))
-            throw new InvalidDataException("无法读取 Java 版玩家档案。");
+            throw new LauncherException(LauncherError.InvalidProfile);
         return profile with { Id = uuid.ToString("N"), Skins = profile.Skins ?? [], Capes = profile.Capes ?? [] };
     }
 
@@ -61,19 +61,16 @@ internal sealed class MinecraftServices(HttpClient http, string accessToken)
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         request.Content = body;
         var response = await http.SendAsync(request, token);
-        if (response.IsSuccessStatusCode)
-            return response;
-        using (response)
+        try
         {
-            var message = response.StatusCode switch
-            {
-                HttpStatusCode.Unauthorized => "登录已过期，请重新登录。",
-                HttpStatusCode.Forbidden => "Minecraft 拒绝了此请求，请检查应用授权和账号设置。",
-                HttpStatusCode.NotFound when path == "minecraft/profile" => "请先在 minecraft.net 创建 Java 版玩家档案。",
-                HttpStatusCode.TooManyRequests => "请求过于频繁，请稍后再试。",
-                _ => $"Minecraft 服务请求失败（{(int)response.StatusCode}）。"
-            };
-            throw new HttpRequestException(message, null, response.StatusCode);
+            return response.EnsureSuccessStatusCode();
+        }
+        catch (HttpRequestException ex)
+        {
+            response.Dispose();
+            if (ex.StatusCode == HttpStatusCode.NotFound && path == "minecraft/profile")
+                throw new LauncherException(LauncherError.ProfileNotFound, ex);
+            throw;
         }
     }
 }

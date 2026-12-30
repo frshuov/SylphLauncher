@@ -12,7 +12,7 @@ public sealed record QuickPlay(string Type, string Id, string Name)
 
         using var stream = File.OpenRead(path);
         if (stream.Length > 65536)
-            throw new InvalidDataException("快速启动记录过大。");
+            throw new LauncherException(LauncherError.QuickPlayLogTooLarge);
         var entries = JsonSerializer.Deserialize<QuickPlay[]>(stream, JsonSerializerOptions.Web);
         var world = entries?.FirstOrDefault();
         return world != null && world.IsValid() ? world : null;
@@ -44,7 +44,7 @@ public sealed record QuickPlay(string Type, string Id, string Name)
     internal void Apply(MLaunchOption options)
     {
         if (!IsValid())
-            throw new ArgumentException("快速启动目标无效。");
+            throw new LauncherException(LauncherError.InvalidQuickPlayTarget);
         options.ServerIp = null;
         switch (Type)
         {

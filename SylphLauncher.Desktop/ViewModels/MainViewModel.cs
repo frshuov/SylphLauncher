@@ -158,7 +158,7 @@ public partial class MainViewModel : ViewModelBase
             catch (Exception ex) when (!token.IsCancellationRequested && versions.Count > 0)
             {
                 Settings.LocalOnly = true;
-                Status = $"无法获取在线列表，已切换为本地启动。{ex.Message}";
+                Status = $"无法获取在线列表，已切换为本地启动。{ErrorMessages.For(ex)}";
             }
         }
         else Status = versions.Count == 0 ? "本地没有版本，点击刷新获取在线列表。" : "已载入本地版本。";
@@ -291,7 +291,7 @@ public partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            Status = ex.Message;
+            Status = ErrorMessages.For(ex);
         }
         finally
         {
@@ -330,7 +330,7 @@ public partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            Status = ex.Message;
+            Status = ErrorMessages.For(ex);
         }
     }
 
@@ -370,6 +370,10 @@ public partial class MainViewModel : ViewModelBase
                 await reader.ReadLineAsync();
             var text = await reader.ReadToEndAsync();
             if (!ShowOutput) LogText = text;
+        }
+        catch (LauncherException ex)
+        {
+            LogText = ErrorMessages.For(ex);
         }
         catch (IOException)
         {

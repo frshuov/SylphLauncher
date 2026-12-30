@@ -80,6 +80,4 @@ public sealed class ModLoader
         await installer.Install(path, launcher.GameInstaller, options);
         return installer.VersionName;
     }
-
-    public override string ToString() => Version;
 }

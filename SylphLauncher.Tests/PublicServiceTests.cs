@@ -1,6 +1,7 @@
 using CmlLib.Core;
 using CmlLib.Core.Auth;
 using SylphLauncher.Core;
+using SylphLauncher.Desktop;
 
 namespace SylphLauncher.Tests;
 
@@ -52,7 +53,9 @@ public sealed class PublicServiceTests
             var news = await LauncherContent.LoadAsync(false, timeout.Token);
             Assert.Contains(news, article => article.Link != null);
             var updates = await LauncherContent.LoadAsync(true, timeout.Token);
-            var body = await LauncherContent.ReadAsync(updates[0], timeout.Token);
+            var html = await LauncherContent.GetBodyHtmlAsync(updates[0], timeout.Token);
+            Assert.False(string.IsNullOrWhiteSpace(html));
+            var body = DisplayText.ArticleBody(updates[0], html);
             Assert.False(string.IsNullOrWhiteSpace(body));
             Assert.DoesNotContain("<p>", body);
         }
