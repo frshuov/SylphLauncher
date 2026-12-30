@@ -40,6 +40,20 @@ public sealed class WindowTests
     }
 
     [AvaloniaFact]
+    public void ProfileIconsSurviveSerialization()
+    {
+        var profile = new Installation();
+        var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+        profile.IconData = png;
+        var json = System.Text.Json.JsonSerializer.Serialize(profile);
+        var loaded = System.Text.Json.JsonSerializer.Deserialize<Installation>(json)!;
+        Assert.NotNull(loaded.Icon);
+        Assert.Equal(png, loaded.IconData);
+        Assert.Throws<InvalidDataException>(() => loaded.IconData = [1, 2]);
+        loaded.IconData = profile.IconData = null;
+    }
+
+    [AvaloniaFact]
     public void RotateBothSkinModels()
     {
         using var texture = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(64, 64));

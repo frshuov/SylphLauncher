@@ -12,7 +12,10 @@ namespace SylphLauncher.Desktop.ViewModels;
 public partial class MainViewModel
 {
     [ObservableProperty] public partial Realm[] Realms { get; private set; } = [];
-    [ObservableProperty] public partial Realm? SelectedRealm { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanLeaveRealm))]
+    public partial Realm? SelectedRealm { get; set; }
+    public bool CanLeaveRealm => Account?.Profile is { } player && SelectedRealm?.CanLeave(player) == true;
     [ObservableProperty] public partial QuickPlay[] LocalWorlds { get; private set; } = [];
     [ObservableProperty] public partial QuickPlay? SelectedWorld { get; set; }
 
@@ -36,6 +39,19 @@ public partial class MainViewModel
         }
         return LaunchAsync(new RecentWorld(new QuickPlay("realms", realm.Id.ToString(), realm.Name), release, false));
     }
+
+    public Task LeaveRealmAsync(Realm realm) => RunAsync("正在退出 Realm…", async token =>
+    {
+        if (SelectedRealm != realm || !CanLeaveRealm || Account == null || Versions.Latest(1) is not { } release)
+            throw new InvalidOperationException("请重新获取 Realm 列表。");
+        await Account.LeaveRealmAsync(release, realm, token);
+        Realms = Realms.Where(item => item.Id != realm.Id).ToArray();
+        SelectedRealm = Realms.FirstOrDefault();
+        foreach (var profile in Settings.Installations)
+            profile.Recent.RemoveAll(entry => entry.World.Type == "realms" && entry.World.Id == realm.Id.ToString());
+        OnPropertyChanged(nameof(Recent));
+        Status = "已退出 Realm。";
+    });
 
     [RelayCommand]
     private void RealmWebsite(string page)

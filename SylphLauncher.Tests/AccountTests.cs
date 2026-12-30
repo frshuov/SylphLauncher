@@ -106,6 +106,24 @@ public sealed class AccountTests
     }
 
     [Fact]
+    public void RealmLeaveRequestCannotTargetAnOwnedRealm()
+    {
+        using var http = new HttpClient(new Stub(_ => throw new InvalidOperationException()));
+        var profile = new PlayerProfile(Guid.NewGuid().ToString("N"), "Tester", [], []);
+        var session = CmlLib.Core.Auth.MSession.CreateOfflineSession("Tester");
+        var player = new GameAccount("test", "test", session, DateTime.UtcNow.AddHours(1), profile,
+            new MinecraftServices(http, "test"));
+        var realm = new Realm(42, "Test", "Owner", null, "OPEN", false, Guid.NewGuid().ToString());
+        using var leave = Realms.CreateRequest(player, "26.4.1", realm);
+        Assert.Equal(HttpMethod.Delete, leave.Method);
+        Assert.Equal("https://pc.realms.minecraft.net/invites/42", leave.RequestUri?.AbsoluteUri);
+        Assert.Throws<InvalidOperationException>(() =>
+            Realms.CreateRequest(player, "26.4.1", realm with { OwnerUuid = profile.Id }));
+        Assert.Throws<InvalidOperationException>(() =>
+            Realms.CreateRequest(player, "26.4.1", realm with { OwnerUuid = null }));
+    }
+
+    [Fact]
     public void OnlyOpenMinecraftArticles()
     {
         var item = new LauncherArticle("News", "2026-01-01", "", "", "https://www.minecraft.net/article",

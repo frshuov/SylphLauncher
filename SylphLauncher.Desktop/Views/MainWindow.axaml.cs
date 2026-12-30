@@ -97,25 +97,38 @@ public partial class MainWindow : Window
             model.Status = "至少保留一个安装配置。";
             return;
         }
+        if (await ConfirmAsync("删除配置", $"删除「{model.Current.Name}」？游戏文件和存档将保留。"))
+            model.RemoveInstallation();
+    }
+
+    private async void LeaveRealm(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel { SelectedRealm: { } realm } model || !model.CanLeaveRealm) return;
+        if (await ConfirmAsync("退出 Realm", $"退出「{realm.Name}」？重新加入需要所有者再次邀请。"))
+            await model.LeaveRealmAsync(realm);
+    }
+
+    private async System.Threading.Tasks.Task<bool> ConfirmAsync(string action, string question)
+    {
         var cancel = new Button { Content = "取消" };
-        var remove = new Button { Content = "删除配置" };
+        var remove = new Button { Content = action };
         var dialog = new Window
         {
-            Title = "删除安装配置", SizeToContent = SizeToContent.WidthAndHeight,
+            Title = action, SizeToContent = SizeToContent.WidthAndHeight,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false,
             Content = new StackPanel
             {
                 Margin = new Thickness(24), Spacing = 16,
                 Children =
                 {
-                    new TextBlock { Text = $"删除「{model.Current.Name}」？游戏文件和存档将保留。" },
+                    new TextBlock { Text = question, MaxWidth = 420, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
                     new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 12, Children = { cancel, remove } }
                 }
             }
         };
         cancel.Click += (_, _) => dialog.Close(false);
         remove.Click += (_, _) => dialog.Close(true);
-        if (await dialog.ShowDialog<bool>(this)) model.RemoveInstallation();
+        return await dialog.ShowDialog<bool>(this);
     }
 
     private void LaunchWorld(object? sender, RoutedEventArgs e)
@@ -149,6 +162,28 @@ public partial class MainWindow : Window
                 await model.ImportSkinAsync(path);
         }
         catch (Exception ex) { model.Status = ex.Message; }
+    }
+
+    private async void ChooseIcon(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel model) return;
+        try
+        {
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "选择配置图标", FileTypeFilter = [new FilePickerFileType("PNG") { Patterns = ["*.png"] }]
+            });
+            if (files.FirstOrDefault()?.TryGetLocalPath() is not { } path) return;
+            if (new FileInfo(path).Length > 524288)
+                throw new InvalidDataException("图标不能超过 512 KiB。");
+            model.Current.IconData = await File.ReadAllBytesAsync(path);
+        }
+        catch (Exception ex) { model.Status = ex.Message; }
+    }
+
+    private void ClearIcon(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel model) model.Current.IconData = null;
     }
 
     private async void ExportSkin(object? sender, RoutedEventArgs e)

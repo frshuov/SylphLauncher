@@ -41,7 +41,11 @@
                           IsEnabled="{Binding !IsBusy}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate x:DataType="local:Installation">
-                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                            <Grid ColumnDefinitions="Auto,*">
+                                <Image Source="{Binding Icon}" Width="20" Height="20" Margin="0,0,8,0"
+                                       IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                            </Grid>
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
@@ -193,8 +197,15 @@
                             <ComboBoxItem Content="跟随最新快照" />
                         </ComboBox>
                         <TextBlock Grid.Row="9" Grid.Column="2" Text="{Binding Current.Version}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Grid.Row="10" Text="上次游玩" />
-                        <TextBlock Grid.Row="10" Grid.Column="1" Text="{Binding Current.LastPlayed, TargetNullValue=尚未启动}" />
+                        <TextBlock Grid.Row="10" Text="配置图标" />
+                        <StackPanel Grid.Row="10" Grid.Column="1" Grid.ColumnSpan="2" Spacing="8" Orientation="Horizontal">
+                            <Image Source="{Binding Current.Icon}" Width="30" Height="30"
+                                   IsVisible="{Binding Current.Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            <Button Content="选择 PNG" Click="ChooseIcon" />
+                            <Button Content="清除" Click="ClearIcon" IsEnabled="{Binding Current.Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            <TextBlock Text="上次游玩" Margin="12,0,0,0" />
+                            <TextBlock Text="{Binding Current.LastPlayed, TargetNullValue=尚未启动}" />
+                        </StackPanel>
                         <StackPanel Grid.Row="11" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8">
                             <Button Content="保存配置" Command="{Binding SaveCommand}" Classes="accent" />
                             <Button Content="打开实例目录" Command="{Binding OpenFolderCommand}" CommandParameter="." />
@@ -346,6 +357,7 @@
                                     IsEnabled="{Binding SelectedRealm.CanJoin, FallbackValue=False}" />
                             <Button Content="管理订阅" Command="{Binding RealmWebsiteCommand}" CommandParameter="manage" />
                             <Button Content="购买" Command="{Binding RealmWebsiteCommand}" CommandParameter="buy" />
+                            <Button Content="退出" IsEnabled="{Binding CanLeaveRealm}" Click="LeaveRealm" />
                         </StackPanel>
                     </Grid>
                 </Grid>

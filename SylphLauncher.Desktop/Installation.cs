@@ -1,5 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Buffers.Binary;
+using System.IO;
+using System.Text.Json.Serialization;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using SylphLauncher.Core;
 
@@ -10,6 +14,26 @@ public sealed partial class Installation : ObservableObject
     public Guid Id { get; init; } = Guid.NewGuid();
     [ObservableProperty] public partial string Name { get; set; } = "默认配置";
     [ObservableProperty] public partial string? Version { get; set; }
+    [ObservableProperty] public partial byte[]? IconData { get; set; }
+    [ObservableProperty, JsonIgnore] public partial Bitmap? Icon { get; private set; }
+
+    partial void OnIconDataChanging(byte[]? value)
+    {
+        Bitmap? image = null;
+        if (value != null)
+        {
+            if (value.Length is < 24 or > 524288 ||
+                !value.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }) ||
+                BinaryPrimitives.ReadUInt32BigEndian(value.AsSpan(16)) is 0 or > 512 ||
+                BinaryPrimitives.ReadUInt32BigEndian(value.AsSpan(20)) is 0 or > 512)
+                throw new InvalidDataException("请选择不超过 512×512、512 KiB 的 PNG 图标。");
+            using var stream = new MemoryStream(value);
+            image = new Bitmap(stream);
+        }
+        var previous = Icon;
+        Icon = image;
+        previous?.Dispose();
+    }
     public int Channel { get; set; }
     public LaunchOptions Launch { get; init; } = new();
     [ObservableProperty] public partial DateTimeOffset? LastPlayed { get; set; }
@@ -18,6 +42,7 @@ public sealed partial class Installation : ObservableObject
     public Installation Copy() => new()
     {
         Name = Name + " 副本",
+        IconData = IconData,
         Version = Version,
         Channel = Channel,
         Launch = Launch.Copy()

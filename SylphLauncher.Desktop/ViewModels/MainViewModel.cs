@@ -101,6 +101,7 @@ public partial class MainViewModel : ViewModelBase
         var previous = Current;
         SelectInstallation(Settings.Installations.First(i => i != previous));
         Settings.Installations.Remove(previous);
+        previous.Icon?.Dispose();
         Save();
     }
 

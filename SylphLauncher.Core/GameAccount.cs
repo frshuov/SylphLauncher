@@ -41,6 +41,9 @@ public sealed class GameAccount
     public Task<Realm[]> GetRealmsAsync(string release, CancellationToken token) =>
         Realms.ListAsync(this, release, token);
 
+    public Task LeaveRealmAsync(string release, Realm realm, CancellationToken token) =>
+        Realms.LeaveAsync(this, release, realm, token);
+
     private MinecraftServices Services => IsOnlinePlayer && ExpiresOn > DateTime.UtcNow
         ? _services!
         : throw new InvalidOperationException("需要在线登录并拥有 Java 版才能管理外观。");
