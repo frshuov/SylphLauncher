@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SylphLauncher.Desktop.ViewModels"
+             xmlns:core="using:SylphLauncher.Core"
+             x:Class="SylphLauncher.Desktop.Views.FilesPage" x:DataType="vm:MainViewModel">
+    <Border Classes="card">
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <TextBox PlaceholderText="搜索实例文件" Text="{Binding FileSearch}" />
+                <Button Grid.Column="1" Content="刷新" Command="{Binding ListFilesCommand}" />
+                <Button Grid.Column="2" Content="打开实例目录" Command="{Binding OpenFolderCommand}" CommandParameter="." />
+            </Grid>
+            <TextBlock Grid.Row="1" Classes="hint" Text="已隐藏游戏运行时、版本和缓存目录。文件修改会直接作用于当前实例。" />
+            <TextBlock Grid.Row="2" Classes="hint" Text="当前实例还没有可显示的文件。"
+                       IsVisible="{Binding !Files.Length}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <ListBox Grid.Row="2" ItemsSource="{Binding Files}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="core:LocalContent">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="14">
+                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FullPath}" />
+                            <TextBlock Grid.Column="1" Classes="hint" Text="{Binding SizeText}" />
+                            <Button Grid.Column="2" Content="打开" Click="Open" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+    </Border>
+</UserControl>

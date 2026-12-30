@@ -12,6 +12,7 @@ namespace SylphLauncher.Desktop;
 public sealed partial class Installation : ObservableObject
 {
     public Guid Id { get; init; } = Guid.NewGuid();
+    public string? OfficialProfileId { get; init; }
     [ObservableProperty] public partial string Name { get; set; } = "默认配置";
     [ObservableProperty] public partial string? Version { get; set; }
     [ObservableProperty] public partial byte[]? IconData { get; set; }
@@ -39,8 +40,9 @@ public sealed partial class Installation : ObservableObject
     [ObservableProperty] public partial DateTimeOffset? LastPlayed { get; set; }
     public List<RecentWorld> Recent { get; init; } = [];
 
-    public Installation Copy() => new()
+    public Installation Copy(string? officialProfileId = null) => new()
     {
+        OfficialProfileId = officialProfileId,
         Name = Name + " 副本",
         IconData = IconData,
         Version = Version,

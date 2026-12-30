@@ -8,6 +8,25 @@
         <StackPanel Spacing="14">
             <Border Classes="card">
                 <StackPanel Spacing="12">
+                    <TextBlock Classes="section" Text="游戏文件管理" />
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                        <TextBlock Text="管理方式" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding StorageModes}"
+                                  SelectedItem="{Binding Settings.StorageMode}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="core:LauncherStorageMode">
+                                    <TextBlock Text="{Binding Converter={x:Static local:DisplayText.StorageModeName}}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Grid.Column="2" Content="打开当前目录" Command="{Binding OpenFolderCommand}" />
+                    </Grid>
+                    <TextBlock Classes="hint" Text="{Binding Settings.StorageMode, Converter={x:Static local:DisplayText.StorageModeName}}" />
+                    <TextBlock Classes="hint" Text="官方兼容模式读取官方启动器的配置、版本和游戏目录。Sylph 实例模式为每个实例建立独立目录，强制隔离版本、存档、模组和配置。" />
+                </StackPanel>
+            </Border>
+            <Border Classes="card">
+                <StackPanel Spacing="12">
                     <TextBlock Classes="section" Text="下载设置" />
                     <Grid ColumnDefinitions="Auto,*,Auto,138" ColumnSpacing="16">
                         <TextBlock Text="文件下载源" VerticalAlignment="Center" />
@@ -27,12 +46,15 @@
             </Border>
             <Border Classes="card">
                 <StackPanel Spacing="12">
-                    <TextBlock Classes="section" Text="共享游戏目录" />
+                    <TextBlock Classes="section" Text="当前游戏目录" />
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                         <TextBox Text="{Binding GameDirectory, Mode=OneWay}" IsReadOnly="True" />
-                        <Button Grid.Column="1" Content="更换" Click="ChooseDirectory" />
+                        <Button Grid.Column="1" Content="更换" Click="ChooseDirectory"
+                                IsEnabled="{Binding !IsManagedMode}" />
                         <Button Grid.Column="2" Content="打开" Command="{Binding OpenFolderCommand}" />
                     </Grid>
+                    <TextBlock Classes="hint" IsVisible="{Binding IsManagedMode}"
+                               Text="{Binding Settings.ManagedRoot, StringFormat=实例根目录：{0}}" />
                 </StackPanel>
             </Border>
             <Border Classes="card">

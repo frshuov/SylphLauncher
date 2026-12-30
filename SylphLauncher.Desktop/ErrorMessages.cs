@@ -55,6 +55,8 @@ internal static class ErrorMessages
         LauncherError.UnofficialVersion => "只能下载官方版本的服务端。",
         LauncherError.ServerUnavailable => "此版本没有官方服务端。",
         LauncherError.DownloadChecksumMismatch => "下载的文件未通过校验，请检查网络或切换下载源后重试。",
+        LauncherError.ContentDownloadFailed => "资源下载地址不受信任，已拒绝安装。",
+        LauncherError.ContentChecksumMismatch => "资源文件校验失败，未安装到实例。",
         _ => $"启动器错误（{code}）。"
     };
 }

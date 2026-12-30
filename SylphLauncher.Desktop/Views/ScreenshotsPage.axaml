@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SylphLauncher.Desktop.ViewModels"
+             xmlns:core="using:SylphLauncher.Core"
+             x:Class="SylphLauncher.Desktop.Views.ScreenshotsPage" x:DataType="vm:MainViewModel">
+    <Border Classes="card">
+        <Grid RowDefinitions="Auto,*" RowSpacing="12">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="刷新" Command="{Binding ListScreenshotsCommand}" />
+                <Button Content="打开截图目录" Command="{Binding OpenFolderCommand}" CommandParameter="screenshots" />
+            </StackPanel>
+            <TextBlock Grid.Row="1" Classes="hint" Text="还没有截图。" IsVisible="{Binding !Screenshots.Length}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <ListBox Grid.Row="1" ItemsSource="{Binding Screenshots}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="core:LocalContent">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="14">
+                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FullPath}" />
+                            <TextBlock Grid.Column="1" Classes="hint" Text="{Binding LastModified, StringFormat=yyyy-MM-dd HH:mm}" />
+                            <Button Grid.Column="2" Content="打开" Click="Open" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+    </Border>
+</UserControl>

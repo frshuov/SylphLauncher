@@ -7,6 +7,12 @@ namespace SylphLauncher.Desktop;
 
 public static class DisplayText
 {
+    public static FuncValueConverter<LauncherStorageMode, string> StorageModeName { get; } = new(mode => mode switch
+    {
+        LauncherStorageMode.OfficialCompatible => "官方启动器兼容模式",
+        LauncherStorageMode.ManagedInstances => "Sylph 实例模式",
+        _ => "自定义游戏目录"
+    });
     public static FuncValueConverter<DownloadSource, string> SourceName { get; } = new(source =>
         source == DownloadSource.BmclApi ? "BMCLAPI 优先" : "官方源");
 

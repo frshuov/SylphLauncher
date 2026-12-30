@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SylphLauncher.Desktop.ViewModels"
+             xmlns:local="using:SylphLauncher.Desktop"
              x:Class="SylphLauncher.Desktop.Views.ProfilesPage" x:DataType="vm:MainViewModel">
     <Border Classes="card">
         <ScrollViewer IsEnabled="{Binding !IsBusy}">
@@ -10,7 +11,29 @@
                         <Setter Property="VerticalAlignment" Value="Center" />
                     </Style>
                 </StackPanel.Styles>
-                <TextBlock Classes="section" Text="安装配置" />
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="section" Text="实例库" />
+                    <TextBlock Grid.Column="1" Classes="hint"
+                               Text="{Binding Settings.StorageMode, Converter={x:Static local:DisplayText.StorageModeName}}" />
+                </Grid>
+                <ListBox x:Name="Instances" Height="116" ItemsSource="{Binding Settings.Installations}"
+                         SelectedItem="{Binding Current, Mode=OneWay}" SelectionChanged="SelectInstance">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="local:Installation">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                <Border Width="28" Height="28" Background="#E6F4ED" CornerRadius="7">
+                                    <TextBlock Text="▣" Foreground="#087562" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="hint" Text="{Binding Version, TargetNullValue=尚未选择版本}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Classes="hint" Text="{Binding LastPlayed, StringFormat=yyyy-MM-dd, TargetNullValue=未启动}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Classes="section" Text="实例设置" />
                 <Grid ColumnDefinitions="108,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="10">
                     <TextBlock Text="配置名称" />
                     <TextBox Grid.Column="1" MaxLength="64" Text="{Binding Current.Name}" />
@@ -75,15 +98,22 @@
                         <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Current.Launch.GameArguments}" />
                         <TextBlock Grid.Row="3" Text="实例目录" />
                         <TextBox x:Name="WorkPath" Grid.Row="3" Grid.Column="1" Text="{Binding Current.Launch.WorkingDirectory}"
+                                 IsEnabled="{Binding !IsManagedMode}"
                                  PlaceholderText="留空使用默认目录，填写后优先于版本隔离" />
-                        <Button Grid.Row="3" Grid.Column="2" Content="浏览" Classes="wide" Click="ChooseWorkPath" />
+                        <Button Grid.Row="3" Grid.Column="2" Content="浏览" Classes="wide" Click="ChooseWorkPath"
+                                IsEnabled="{Binding !IsManagedMode}" />
                         <CheckBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" IsChecked="{Binding Current.Launch.IsolateVersions}"
+                                  IsEnabled="{Binding !IsManagedMode}"
                                   Content="按版本隔离存档、模组与配置，保存在 instances 目录" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Classes="hint"
+                                   IsVisible="{Binding IsManagedMode}" Text="{Binding ManagedInstancePath}" />
                     </Grid>
                 </Expander>
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <Button Content="保存配置" Command="{Binding SaveCommand}" Classes="primary" />
                     <Button Content="打开实例目录" Command="{Binding OpenFolderCommand}" CommandParameter="." />
+                    <TextBlock Classes="hint" VerticalAlignment="Center" Text="{Binding GameDirectory}"
+                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding GameDirectory}" />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

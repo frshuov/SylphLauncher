@@ -68,6 +68,40 @@
                         <TextBlock Classes="hint" Text="加载器会作为独立版本安装。安装完成后，当前配置将使用新版本。" />
                     </StackPanel>
                 </Border>
+                <Border Classes="card">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Modrinth 模组" Classes="section" />
+                        <Grid ColumnDefinitions="*,88" ColumnSpacing="8">
+                            <TextBox Text="{Binding ModrinthSearch}" PlaceholderText="搜索模组名称" />
+                            <Button Grid.Column="1" Content="搜索" Command="{Binding SearchModrinthCommand}" />
+                        </Grid>
+                        <ListBox Height="120" ItemsSource="{Binding ModrinthProjects}"
+                                 SelectedItem="{Binding SelectedModrinthProject}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="core:ModrinthProject">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding Description}" Classes="hint" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Grid ColumnDefinitions="*,88" ColumnSpacing="8">
+                            <ComboBox ItemsSource="{Binding ModrinthVersions}" SelectedItem="{Binding SelectedModrinthVersion}"
+                                      PlaceholderText="先查询兼容版本">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="core:ModrinthVersion">
+                                        <TextBlock Text="{Binding VersionNumber}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Grid.Column="1" Content="查询版本" Command="{Binding QueryModrinthVersionsCommand}" />
+                        </Grid>
+                        <Button Content="安装到当前实例" Classes="wide primary" Command="{Binding InstallModrinthCommand}"
+                                IsEnabled="{Binding SelectedModrinthVersion, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <TextBlock Classes="hint" Text="资源来自 Modrinth，下载地址和文件哈希会经过校验。" />
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </ScrollViewer>
     </Grid>

@@ -37,7 +37,9 @@ public enum LauncherError
 
     UnofficialVersion,
     ServerUnavailable,
-    DownloadChecksumMismatch
+    DownloadChecksumMismatch,
+    ContentDownloadFailed,
+    ContentChecksumMismatch
 }
 
 public sealed class LauncherException(LauncherError code, Exception? innerException = null)

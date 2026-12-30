@@ -12,6 +12,12 @@ public partial class ProfilesPage : UserControl
 {
     public ProfilesPage() => InitializeComponent();
 
+    private void SelectInstance(object? sender, SelectionChangedEventArgs e)
+    {
+        if (DataContext is MainViewModel model && sender is ListBox { SelectedItem: Installation installation })
+            model.SelectInstallation(installation);
+    }
+
     private async void RemoveInstallation(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not MainViewModel model) return;

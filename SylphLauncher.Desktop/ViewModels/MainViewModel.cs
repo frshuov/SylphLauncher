@@ -13,7 +13,8 @@ namespace SylphLauncher.Desktop.ViewModels;
 
 public partial class MainViewModel : ViewModelBase
 {
-    private GameLauncher Launcher => new(Settings.GameDirectory, Settings.DownloadSource, Settings.ParallelDownloads);
+    private string ActiveGameDirectory => Settings.GetGameDirectory(Current.Id, Current.Launch);
+    private GameLauncher Launcher => new(ActiveGameDirectory, Settings.DownloadSource, Settings.ParallelDownloads);
     private CancellationTokenSource? _operation;
 
     public MainViewModel(LauncherSettings settings)
@@ -35,13 +36,25 @@ public partial class MainViewModel : ViewModelBase
                 OnPropertyChanged(nameof(Channel));
             }
         };
+        Settings.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName is not (nameof(LauncherSettings.StorageMode) or nameof(LauncherSettings.ManagedRoot)))
+                return;
+            OnPropertyChanged(nameof(IsManagedMode));
+            OnPropertyChanged(nameof(ManagedInstancePath));
+            OnPropertyChanged(nameof(GameDirectory));
+            _ = ReloadStorageAsync();
+        };
     }
 
     public LauncherSettings Settings { get; }
     public NewsViewModel News { get; } = new();
-    public string GameDirectory => Settings.GameDirectory;
+    public string GameDirectory => ActiveGameDirectory;
+    public LauncherStorageMode[] StorageModes { get; } = Enum.GetValues<LauncherStorageMode>();
+    public bool IsManagedMode => Settings.StorageMode == LauncherStorageMode.ManagedInstances;
+    public string ManagedInstancePath => IsManagedMode ? ActiveGameDirectory : "";
     public string WorkingDirectory => Launcher.GetWorkingDirectory(
-        Versions.Selected?.Id ?? Current.Version ?? "default", Current.Launch);
+        Versions.Selected?.Id ?? Current.Version ?? "default", EffectiveLaunchOptions());
     public RecentWorld[] Recent => Current.Recent.OrderByDescending(item => item.Pinned).ToArray();
 
     [ObservableProperty] public partial Installation Current { get; private set; }
@@ -106,7 +119,7 @@ public partial class MainViewModel : ViewModelBase
             ? Path.Combine(LauncherSettings.Root, "quickPlay", $"{Guid.NewGuid():N}.json") : null;
         if (log != null) Directory.CreateDirectory(Path.GetDirectoryName(log)!);
         Status = "正在检查游戏和 Java…";
-        var launch = player.IsDemo ? new LaunchOptions { WorkingDirectory = "demo" } : Current.Launch;
+        var launch = player.IsDemo ? new LaunchOptions { WorkingDirectory = "demo" } : EffectiveLaunchOptions();
         lock (_output) _output.Clear();
         using var game = await Task.Run(() => Launcher.LaunchAsync(version.Id, player, launch,
             Settings.LocalOnly, progress, token, recent?.World, log, AppendOutput), token);

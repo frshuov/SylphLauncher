@@ -40,6 +40,9 @@ public partial class MainViewModel
         Settings.SelectedId = installation.Id;
         OnPropertyChanged(nameof(Channel));
         OnPropertyChanged(nameof(Recent));
+        OnPropertyChanged(nameof(GameDirectory));
+        OnPropertyChanged(nameof(WorkingDirectory));
+        OnPropertyChanged(nameof(ManagedInstancePath));
         SelectVersion();
         LogText = "";
         if (Page == Pages.Mods) ListMods();
@@ -50,10 +53,15 @@ public partial class MainViewModel
     [RelayCommand]
     private void NewInstallation(string? mode)
     {
-        var installation = mode == "copy" ? Current.Copy() : new Installation
+        var installation = mode == "copy"
+            ? Current.Copy(Settings.StorageMode == LauncherStorageMode.OfficialCompatible
+                ? Guid.NewGuid().ToString("N") : null)
+            : new Installation
         {
             Name = $"新配置 {Settings.Installations.Count + 1}",
-            Version = Versions.Selected?.Id
+            Version = Versions.Selected?.Id,
+            OfficialProfileId = Settings.StorageMode == LauncherStorageMode.OfficialCompatible
+                ? Guid.NewGuid().ToString("N") : null
         };
         Settings.Installations.Add(installation);
         SelectInstallation(installation);
@@ -94,6 +102,7 @@ public partial class MainViewModel
     public async Task ChangeDirectoryAsync(string directory)
     {
         if (IsBusy) return;
+        Settings.StorageMode = LauncherStorageMode.Custom;
         Settings.GameDirectory = Path.GetFullPath(directory);
         JavaPaths = [];
         LocalWorlds = [];
@@ -101,6 +110,24 @@ public partial class MainViewModel
         LogText = "";
         OnPropertyChanged(nameof(GameDirectory));
         await LoadVersionsAsync(Settings.LocalOnly);
+    }
+
+    private LaunchOptions EffectiveLaunchOptions()
+    {
+        var launch = Current.Launch.Copy();
+        if (Settings.StorageMode == LauncherStorageMode.ManagedInstances)
+        {
+            launch.WorkingDirectory = "";
+            launch.IsolateVersions = false;
+        }
+        return launch;
+    }
+
+    private async Task ReloadStorageAsync()
+    {
+        if (IsBusy) return;
+        await LoadVersionsAsync(Settings.LocalOnly);
+        OnPropertyChanged(nameof(GameDirectory));
     }
 
     [RelayCommand]
@@ -202,7 +229,7 @@ public partial class MainViewModel
         if (version == null) throw new InvalidOperationException("请先选择要安装的版本。");
         var progress = new Progress<double>(value => Progress = value);
         var id = await Task.Run(() =>
-            Launcher.InstallAsync(version.Id, Current.Launch, loader, progress, token), token);
+            Launcher.InstallAsync(version.Id, EffectiveLaunchOptions(), loader, progress, token), token);
         if (repair)
         {
             Status = $"{id} 已检查并修复。";

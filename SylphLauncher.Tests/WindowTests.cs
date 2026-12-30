@@ -73,8 +73,8 @@ public sealed class WindowTests
         window.Show();
         try
         {
-            foreach (var page in new[] { Pages.Home, Pages.Profiles, Pages.Versions, Pages.Downloads, Pages.Mods, Pages.Worlds,
-                         Pages.Skins, Pages.Logs, Pages.Settings, Pages.Accounts })
+            foreach (var page in new[] { Pages.Home, Pages.Profiles, Pages.Versions, Pages.Downloads, Pages.Mods, Pages.Files,
+                         Pages.Worlds, Pages.Screenshots, Pages.Skins, Pages.Logs, Pages.Settings, Pages.Accounts })
             {
                 model.Page = page;
                 Dispatcher.UIThread.RunJobs();
