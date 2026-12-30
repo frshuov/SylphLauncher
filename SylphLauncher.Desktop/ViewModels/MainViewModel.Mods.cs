@@ -38,10 +38,22 @@ public partial class MainViewModel
         if (IsBusy || !_mods.Contains(mod)) return;
         try
         {
+            if (Current.PackManaged)
+                throw new InvalidOperationException("整合包实例仍由来源管理，请先解除整合包关联。");
             mod.Toggle();
             Status = mod.Enabled ? $"已停用 {mod.Name}" : $"已启用 {mod.Name}";
         }
         catch (Exception ex) { Status = ErrorMessages.For(ex); }
         ListMods();
+    }
+
+    [RelayCommand]
+    private void UnlinkPack()
+    {
+        if (!Current.PackManaged) return;
+        Current.PackManaged = false;
+        Current.SourceId = null;
+        Save();
+        Status = "已解除整合包关联，现在可以单独管理模组。";
     }
 }

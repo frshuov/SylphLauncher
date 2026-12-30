@@ -62,15 +62,18 @@ public partial class MainViewModel
     {
         try
         {
-            var directory = Path.Combine(WorkingDirectory, "screenshots");
-            _allScreenshots = Directory.Exists(directory)
-                ? Directory.EnumerateFiles(directory, "*", SearchOption.TopDirectoryOnly)
-                    .Where(path => new[] { ".png", ".jpg", ".jpeg" }.Contains(Path.GetExtension(path),
-                        StringComparer.OrdinalIgnoreCase))
-                    .Select(path => new FileInfo(path))
-                    .Select(file => new LocalContent(file.Name, file.FullName, file.Length, file.LastWriteTime))
-                    .OrderByDescending(item => item.LastModified).ToArray()
-                : [];
+            _allScreenshots = Settings.Installations.SelectMany(instance =>
+            {
+                var directory = Path.Combine(Settings.GetGameDirectory(instance), "screenshots");
+                return Directory.Exists(directory)
+                    ? Directory.EnumerateFiles(directory, "*", SearchOption.TopDirectoryOnly)
+                        .Where(path => new[] { ".png", ".jpg", ".jpeg" }.Contains(Path.GetExtension(path),
+                            StringComparer.OrdinalIgnoreCase))
+                        .Select(path => new FileInfo(path))
+                        .Select(file => new LocalContent(file.Name, file.FullName, file.Length, file.LastWriteTime,
+                            instance.Name))
+                    : [];
+            }).OrderByDescending(item => item.LastModified).ToArray();
             Screenshots = _allScreenshots;
         }
         catch (Exception ex)

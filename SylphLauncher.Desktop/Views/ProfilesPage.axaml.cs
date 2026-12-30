@@ -18,6 +18,43 @@ public partial class ProfilesPage : UserControl
             model.SelectInstallation(installation);
     }
 
+    private async void ImportDirectory(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel model) return;
+        try
+        {
+            var folders = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFolderPickerAsync(
+                new FolderPickerOpenOptions { Title = "选择已有的 .minecraft 或实例目录" });
+            if (folders.FirstOrDefault()?.TryGetLocalPath() is { } path)
+                await model.ImportInstanceAsync(path);
+        }
+        catch (Exception ex)
+        {
+            model.Status = ex.Message;
+        }
+    }
+
+    private async void ImportPackage(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel model) return;
+        try
+        {
+            var files = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(
+                new FilePickerOpenOptions
+                {
+                    Title = "选择 Modrinth 整合包或 ZIP",
+                    AllowMultiple = false,
+                    FileTypeFilter = [new FilePickerFileType("整合包") { Patterns = ["*.mrpack", "*.zip"] }]
+                });
+            if (files.FirstOrDefault()?.TryGetLocalPath() is { } path)
+                await model.ImportPackageAsync(path);
+        }
+        catch (Exception ex)
+        {
+            model.Status = ex.Message;
+        }
+    }
+
     private async void RemoveInstallation(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not MainViewModel model) return;
@@ -28,6 +65,21 @@ public partial class ProfilesPage : UserControl
         }
         if (await MainWindow.ConfirmAsync(this, "删除配置", $"删除「{model.Current.Name}」？游戏文件和存档将保留。"))
             model.RemoveInstallation();
+    }
+
+    private async void RemoveInstallationFiles(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel model) return;
+        if (model.Settings.Installations.Count <= 1)
+        {
+            model.Status = "至少保留一个安装配置。";
+            return;
+        }
+        if (await MainWindow.ConfirmAsync(this, "删除文件", $"删除「{model.Current.Name}」及其游戏文件、存档和备份？此操作无法撤销。"))
+        {
+            try { model.RemoveInstallation(true); }
+            catch (Exception ex) { model.Status = ex.Message; }
+        }
     }
 
     private async void ChooseIcon(object? sender, RoutedEventArgs e)

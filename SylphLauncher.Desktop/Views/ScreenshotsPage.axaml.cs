@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using System.IO;
 using SylphLauncher.Core;
 using SylphLauncher.Desktop.ViewModels;
 
@@ -13,5 +14,11 @@ public partial class ScreenshotsPage : UserControl
     {
         if (sender is Button { DataContext: LocalContent content } && DataContext is MainViewModel model)
             model.OpenContent(content);
+    }
+
+    private void OpenFolder(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel model && sender is Button { DataContext: LocalContent content })
+            model.OpenContent(new LocalContent("", Path.GetDirectoryName(content.FullPath)!, 0, content.LastModified));
     }
 }

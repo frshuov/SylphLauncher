@@ -102,6 +102,31 @@
                         <TextBlock Classes="hint" Text="资源来自 Modrinth，下载地址和文件哈希会经过校验。" />
                     </StackPanel>
                 </Border>
+                <Border Classes="card">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="下载历史" Classes="section" />
+                            <TextBlock Grid.Column="1" Classes="hint" Text="最近 100 条" />
+                        </Grid>
+                        <TextBlock Classes="hint" Text="还没有下载记录。" IsVisible="{Binding !Settings.DownloadHistory.Count}" />
+                        <ListBox MaxHeight="180" ItemsSource="{Binding Settings.DownloadHistory}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="core:DownloadHistoryEntry">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="hint" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding Status}" HorizontalAlignment="Right" />
+                                            <TextBlock Classes="hint" Text="{Binding Finished, StringFormat=MM-dd HH:mm}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </ScrollViewer>
     </Grid>

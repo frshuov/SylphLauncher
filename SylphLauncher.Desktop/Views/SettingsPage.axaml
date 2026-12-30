@@ -66,6 +66,23 @@
                     <CheckBox IsChecked="{Binding Settings.OpenLogOnLaunch}" Content="启动游戏时切换到游戏日志" />
                 </StackPanel>
             </Border>
+            <Border Classes="card">
+                <StackPanel Spacing="12">
+                    <TextBlock Classes="section" Text="默认实例选项" />
+                    <TextBlock Classes="hint" Text="新建实例会继承这些设置，已有实例保留自己的覆盖值。Java 留空时自动选择匹配版本。" />
+                    <Grid ColumnDefinitions="Auto,*,Auto,138" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="10">
+                        <TextBlock Text="Java 路径" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding Settings.DefaultLaunch.JavaPath}" PlaceholderText="留空自动检测或下载" />
+                        <TextBlock Grid.Row="1" Text="内存 (MiB)" VerticalAlignment="Center" />
+                        <Grid Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="12">
+                            <TextBlock Text="初始" VerticalAlignment="Center" />
+                            <NumericUpDown Grid.Column="1" Value="{Binding Settings.DefaultLaunch.MinimumMemoryMb}" Minimum="0" Increment="256" />
+                            <TextBlock Grid.Column="2" Text="最大" VerticalAlignment="Center" />
+                            <NumericUpDown Grid.Column="3" Value="{Binding Settings.DefaultLaunch.MaximumMemoryMb}" Minimum="1" Increment="256" />
+                        </Grid>
+                    </Grid>
+                </StackPanel>
+            </Border>
             <StackPanel Orientation="Horizontal" Spacing="16">
                 <Button Content="保存设置" Classes="primary" Command="{Binding SaveCommand}" />
                 <TextBlock Classes="hint" VerticalAlignment="Center" Text="非官方 Minecraft 产品，与 Mojang 或 Microsoft 无关联，未经其认可。" />

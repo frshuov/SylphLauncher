@@ -44,9 +44,21 @@ public partial class MainViewModel
     [RelayCommand]
     private Task InstallModrinthAsync() => RunAsync("正在安装 Modrinth 资源…", async token =>
     {
+        if (Current.PackManaged)
+            throw new InvalidOperationException("整合包实例仍由来源管理，请先解除整合包关联。");
         var version = SelectedModrinthVersion ?? throw new InvalidOperationException("请先查询并选择资源版本。");
-        var path = await _modrinth.InstallAsync(version, Path.Combine(WorkingDirectory, "mods"), token);
-        ListMods();
-        Status = $"已安装 {Path.GetFileName(path)}。";
+        var started = DateTimeOffset.Now;
+        try
+        {
+            var path = await _modrinth.InstallAsync(version, Path.Combine(WorkingDirectory, "mods"), token);
+            ListMods();
+            Settings.AddDownloadHistory($"Modrinth {version.VersionNumber}", "已完成", started, path);
+            Status = $"已安装 {Path.GetFileName(path)}。";
+        }
+        catch (Exception ex)
+        {
+            Settings.AddDownloadHistory($"Modrinth {version.VersionNumber}", "失败", started, ex.Message);
+            throw;
+        }
     });
 }

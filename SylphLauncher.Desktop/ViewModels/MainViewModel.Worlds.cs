@@ -16,8 +16,10 @@ public partial class MainViewModel
     [NotifyPropertyChangedFor(nameof(CanLeaveRealm))]
     public partial Realm? SelectedRealm { get; set; }
     public bool CanLeaveRealm => Account?.Profile is { } player && SelectedRealm?.CanLeave(player) == true;
-    [ObservableProperty] public partial QuickPlay[] LocalWorlds { get; private set; } = [];
-    [ObservableProperty] public partial QuickPlay? SelectedWorld { get; set; }
+    [ObservableProperty] public partial LocalWorldEntry[] LocalWorlds { get; private set; } = [];
+    [ObservableProperty] public partial LocalWorldEntry? SelectedWorld { get; set; }
+    [ObservableProperty] public partial BackupArchive[] Backups { get; private set; } = [];
+    [ObservableProperty] public partial BackupArchive? SelectedBackup { get; set; }
 
     [RelayCommand]
     private Task LoadRealmsAsync() => RunAsync("正在读取 Realms…", async token =>
@@ -69,12 +71,16 @@ public partial class MainViewModel
     {
         try
         {
-            var folder = new DirectoryInfo(Path.Combine(WorkingDirectory, "saves"));
-            LocalWorlds = folder.Exists ? folder.EnumerateDirectories()
-                .Where(dir => File.Exists(Path.Combine(dir.FullName, "level.dat")))
-                .OrderByDescending(dir => dir.LastWriteTimeUtc)
-                .Select(dir => new QuickPlay("singleplayer", dir.Name, dir.Name)).ToArray() : [];
+            LocalWorlds = Settings.Installations.SelectMany(instance =>
+            {
+                var folder = new DirectoryInfo(Path.Combine(Settings.GetGameDirectory(instance), "saves"));
+                return folder.Exists ? folder.EnumerateDirectories()
+                    .Where(dir => File.Exists(Path.Combine(dir.FullName, "level.dat")))
+                    .Select(dir => new LocalWorldEntry(dir.Name, dir.FullName, instance.Name, instance.Id)) : [];
+            }).OrderByDescending(world => Directory.GetLastWriteTimeUtc(world.Directory)).ToArray();
             SelectedWorld = LocalWorlds.FirstOrDefault();
+            Backups = WorldBackup.List(Settings.GetGameDirectory(Current));
+            SelectedBackup = Backups.FirstOrDefault();
         }
         catch (Exception ex) { Status = ErrorMessages.For(ex); }
     }
@@ -83,18 +89,73 @@ public partial class MainViewModel
     private Task BackupWorldAsync() => RunAsync("正在备份存档…", async token =>
     {
         var world = SelectedWorld ?? throw new InvalidOperationException("请先选择存档。");
-        var directory = WorkingDirectory;
-        var path = await Task.Run(() => WorldBackup.CreateAsync(directory, world, token), token);
+        var directory = Settings.GetGameDirectory(Settings.Installations.First(instance => instance.Id == world.InstanceId));
+        var path = await Task.Run(() => WorldBackup.CreateAsync(directory, world.QuickPlay, token), token);
+        Backups = WorldBackup.List(directory);
+        SelectedBackup = Backups.FirstOrDefault();
         Status = $"已备份到 {path}";
     });
 
     [RelayCommand]
+    private Task RestoreBackupAsync() => RunAsync("正在恢复存档备份…", async token =>
+    {
+        var world = SelectedWorld ?? throw new InvalidOperationException("请先选择存档。");
+        var backup = SelectedBackup ?? throw new InvalidOperationException("请先选择备份。");
+        var instance = Settings.Installations.First(item => item.Id == world.InstanceId);
+        await WorldBackup.RestoreAsync(Settings.GetGameDirectory(instance), backup, world.Name, token);
+        ListWorlds();
+        Backups = WorldBackup.List(Settings.GetGameDirectory(instance));
+        SelectedBackup = Backups.FirstOrDefault(item => item.FullPath == backup.FullPath) ?? Backups.FirstOrDefault();
+        Status = $"已恢复备份「{backup.Name}」。";
+    });
+
+    [RelayCommand]
     private Task PlayWorldAsync() => SelectedWorld != null && Versions.Selected != null
-        ? LaunchAsync(new RecentWorld(SelectedWorld, Versions.Selected.Id, false)) : Task.CompletedTask;
+        ? PlaySelectedWorldAsync() : Task.CompletedTask;
+
+    private Task PlaySelectedWorldAsync()
+    {
+        var world = SelectedWorld!;
+        var instance = Settings.Installations.First(item => item.Id == world.InstanceId);
+        SelectInstallation(instance);
+        return LaunchAsync(new RecentWorld(world.QuickPlay, Versions.Selected!.Id, false));
+    }
+
+    [RelayCommand]
+    private void DeleteWorld()
+    {
+        if (SelectedWorld is not { } world) return;
+        try
+        {
+            Directory.Delete(world.Directory, true);
+            ListWorlds();
+            Status = $"已删除存档「{world.Name}」。";
+        }
+        catch (Exception ex) { Status = ErrorMessages.For(ex); }
+    }
+
+    public void OpenWorldDirectory(LocalWorldEntry world)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(world.Directory) { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception ex) { Status = ErrorMessages.For(ex); }
+    }
 
     public Task DownloadServerAsync(string file) => RunAsync("正在下载官方服务端…", async token =>
     {
-        await ServerDownload.DownloadAsync(GetCandidate().Id, file, token, Settings.DownloadSource);
-        Status = "服务端已保存并通过文件校验。";
+        var started = DateTimeOffset.Now;
+        try
+        {
+            await ServerDownload.DownloadAsync(GetCandidate().Id, file, token, Settings.DownloadSource);
+            Settings.AddDownloadHistory($"Minecraft 服务端 {GetCandidate().Id}", "已完成", started, file);
+            Status = "服务端已保存并通过文件校验。";
+        }
+        catch (Exception ex)
+        {
+            Settings.AddDownloadHistory($"Minecraft 服务端 {GetCandidate().Id}", "失败", started, ex.Message);
+            throw;
+        }
     });
 }

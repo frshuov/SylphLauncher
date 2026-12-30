@@ -41,15 +41,24 @@ public sealed partial class LauncherSettings : ObservableObject
         ? LauncherStorageMode.OfficialCompatible : LauncherStorageMode.ManagedInstances;
     [ObservableProperty] public partial DownloadSource DownloadSource { get; set; }
     public int ParallelDownloads { get; set; } = 8;
+    public LaunchOptions DefaultLaunch { get; set; } = new();
     public string ClientId { get; set; } = "";
     public string? AccountId { get; set; }
     public ObservableCollection<SavedSkin> Skins { get; set; } = [];
+    public ObservableCollection<DownloadHistoryEntry> DownloadHistory { get; set; } = [];
     [ObservableProperty] public partial bool LocalOnly { get; set; }
     [ObservableProperty] public partial bool EnableQuickPlay { get; set; } = true;
     public bool MinimizeOnLaunch { get; set; }
     public bool OpenLogOnLaunch { get; set; }
     public Guid SelectedId { get; set; }
     public ObservableCollection<Installation> Installations { get; set; } = [new() { Channel = 1 }];
+
+    public void AddDownloadHistory(string title, string status, DateTimeOffset started, string? detail = null)
+    {
+        DownloadHistory.Insert(0, new DownloadHistoryEntry(title, status, started, DateTimeOffset.Now, detail));
+        while (DownloadHistory.Count > 100)
+            DownloadHistory.RemoveAt(DownloadHistory.Count - 1);
+    }
 
     public string GetGameDirectory(Guid installationId, LaunchOptions launch)
     {
@@ -65,6 +74,14 @@ public sealed partial class LauncherSettings : ObservableObject
             Path.IsPathFullyQualified(launch.WorkingDirectory))
             return Path.GetFullPath(launch.WorkingDirectory);
         return Path.GetFullPath(OfficialDirectory);
+    }
+
+    public string GetGameDirectory(Installation installation)
+    {
+        if (!string.IsNullOrWhiteSpace(installation.ExternalDirectory) &&
+            Path.IsPathFullyQualified(installation.ExternalDirectory))
+            return Path.GetFullPath(installation.ExternalDirectory);
+        return GetGameDirectory(installation.Id, installation.Launch);
     }
 
     public static LauncherSettings Load()

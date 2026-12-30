@@ -6,7 +6,7 @@
              x:Class="SylphLauncher.Desktop.Views.WorldsPage" x:DataType="vm:MainViewModel">
     <Border Classes="card">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="22" Margin="0" IsEnabled="{Binding !IsBusy}" Loaded="OnWorldsLoaded">
-            <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
+            <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="12">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Classes="section" Text="本地存档" VerticalAlignment="Center" />
                     <Button Grid.Column="1" Content="刷新" Command="{Binding ListWorldsCommand}" />
@@ -14,12 +14,36 @@
                 <TextBlock Grid.Row="1" Text="使用当前选择的版本打开。切换版本前请备份存档。" TextWrapping="Wrap" />
                 <ListBox Grid.Row="2" ItemsSource="{Binding LocalWorlds}" SelectedItem="{Binding SelectedWorld}">
                     <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="core:QuickPlay"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                        <DataTemplate x:DataType="core:LocalWorldEntry">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                    <TextBlock Classes="hint" Text="{Binding InstanceName}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5">
+                                    <Button Content="打开" Click="OpenWorld" />
+                                    <Button Content="删除" Click="DeleteWorld" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
                 <TextBlock Grid.Row="2" Classes="hint" Text="当前游戏目录中还没有存档" HorizontalAlignment="Center"
                            VerticalAlignment="Center" IsVisible="{Binding !LocalWorlds.Length}" />
-                <WrapPanel Grid.Row="3" ItemSpacing="8" LineSpacing="8">
+                <Expander Grid.Row="3" Header="备份库" IsExpanded="False">
+                    <StackPanel Spacing="8">
+                        <ComboBox ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="core:BackupArchive">
+                                    <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding FullPath}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Content="恢复到选中世界" Command="{Binding RestoreBackupCommand}"
+                                IsEnabled="{Binding SelectedBackup, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+                </Expander>
+                <WrapPanel Grid.Row="4" ItemSpacing="8" LineSpacing="8">
                     <Button Content="进入世界" Classes="primary" Command="{Binding PlayWorldCommand}"
                             IsEnabled="{Binding SelectedWorld, Converter={x:Static ObjectConverters.IsNotNull}}" />
                     <Button Content="存档目录" Command="{Binding OpenFolderCommand}" CommandParameter="saves" />

@@ -60,23 +60,121 @@ public partial class MainViewModel
         {
             Name = $"新配置 {Settings.Installations.Count + 1}",
             Version = Versions.Selected?.Id,
+            Launch = Settings.DefaultLaunch.Copy(),
             OfficialProfileId = Settings.StorageMode == LauncherStorageMode.OfficialCompatible
                 ? Guid.NewGuid().ToString("N") : null
         };
         Settings.Installations.Add(installation);
+        WatchInstallation(installation);
+        RefreshInstanceLibrary();
         SelectInstallation(installation);
         Page = Pages.Profiles;
     }
 
-    public void RemoveInstallation()
+    public void RemoveInstallation(bool deleteFiles = false)
     {
         if (Settings.Installations.Count <= 1 || IsBusy) return;
         var previous = Current;
+        var directory = Settings.GetGameDirectory(previous);
         SelectInstallation(Settings.Installations.First(i => i != previous));
         Settings.Installations.Remove(previous);
+        RefreshInstanceLibrary();
         previous.Icon?.Dispose();
+        if (deleteFiles && !string.Equals(Path.GetFullPath(directory), Path.GetFullPath(Settings.OfficialDirectory),
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal) &&
+            Directory.Exists(directory))
+            Directory.Delete(directory, true);
         Save();
     }
+
+    public Task ImportInstanceAsync(string directory) => RunAsync("正在导入实例…", async token =>
+    {
+        var fullPath = Path.GetFullPath(directory);
+        if (!Directory.Exists(fullPath))
+            throw new DirectoryNotFoundException(fullPath);
+        if (Settings.Installations.Any(instance => instance.ExternalDirectory != null &&
+            string.Equals(Path.GetFullPath(instance.ExternalDirectory), fullPath,
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)))
+            throw new InvalidOperationException("这个目录已经存在于实例库中。");
+        var installation = new Installation
+        {
+            Name = new DirectoryInfo(fullPath).Name,
+            ExternalDirectory = fullPath,
+            Version = new GameLauncher(fullPath).GetLocalVersions()
+                .OrderByDescending(version => version.Id, StringComparer.OrdinalIgnoreCase)
+                .FirstOrDefault()?.Id,
+            SourceId = "local-folder"
+        };
+        Settings.Installations.Add(installation);
+        WatchInstallation(installation);
+        RefreshInstanceLibrary();
+        SelectInstallation(installation);
+        Settings.Save();
+        Status = $"已导入实例「{installation.Name}」。";
+        await Task.CompletedTask;
+    });
+
+    public Task ImportPackageAsync(string archive) => RunAsync("正在导入整合包…", async token =>
+    {
+        var fullPath = Path.GetFullPath(archive);
+        if (!File.Exists(fullPath))
+            throw new FileNotFoundException(null, fullPath);
+        var isModrinth = string.Equals(Path.GetExtension(fullPath), ".mrpack", StringComparison.OrdinalIgnoreCase);
+        var installation = new Installation
+        {
+            Name = Path.GetFileNameWithoutExtension(fullPath),
+            Kind = isModrinth ? InstanceKind.Modpack : InstanceKind.Custom,
+            PackManaged = isModrinth,
+            SourceId = isModrinth ? "modrinth" : "local-archive"
+        };
+        var layout = new InstanceLayout(Settings.ManagedRoot);
+        layout.Ensure(installation.Id);
+        installation.ExternalDirectory = layout.GetInstanceDirectory(installation.Id);
+        var started = DateTimeOffset.Now;
+        try
+        {
+            if (isModrinth)
+            {
+                var importer = new ModrinthPackImporter();
+                var manifest = await importer.InstallAsync(fullPath, installation.ExternalDirectory,
+                    new Progress<double>(value => Progress = value), token);
+                installation.Name = manifest.Name;
+                installation.Version = manifest.MinecraftVersion;
+                if (manifest.Loader is { } loaderType && manifest.LoaderVersion is { } loaderVersion)
+                {
+                    var loaders = await ModLoader.GetVersionsAsync(loaderType, manifest.MinecraftVersion, token);
+                    var loader = loaders.FirstOrDefault(item => string.Equals(item.Version, loaderVersion,
+                        StringComparison.OrdinalIgnoreCase) || item.Version.EndsWith(loaderVersion,
+                        StringComparison.OrdinalIgnoreCase));
+                    if (loader == null)
+                        throw new InvalidDataException($"找不到整合包要求的 {loaderType} {loaderVersion}。请先更新加载器列表。");
+                    var game = new GameLauncher(installation.ExternalDirectory, Settings.DownloadSource,
+                        Settings.ParallelDownloads);
+                    await game.InstallAsync(manifest.MinecraftVersion, installation.Launch, loader,
+                        new Progress<double>(value => Progress = value), token);
+                }
+            }
+            else
+            {
+                ModrinthPackImporter.ExtractZip(fullPath, installation.ExternalDirectory);
+                installation.Version = new GameLauncher(installation.ExternalDirectory).GetLocalVersions()
+                    .OrderByDescending(version => version.Id, StringComparer.OrdinalIgnoreCase)
+                    .FirstOrDefault()?.Id;
+            }
+            Settings.Installations.Add(installation);
+            WatchInstallation(installation);
+            RefreshInstanceLibrary();
+            SelectInstallation(installation);
+            Settings.AddDownloadHistory($"导入 {installation.Name}", "已完成", started, fullPath);
+            Settings.Save();
+            Status = $"已导入实例「{installation.Name}」。";
+        }
+        catch (Exception ex)
+        {
+            Settings.AddDownloadHistory($"导入 {installation.Name}", "失败", started, ex.Message);
+            throw;
+        }
+    });
 
     private void SelectVersion()
     {
@@ -227,22 +325,34 @@ public partial class MainViewModel
         "正在检查游戏和 Java 文件…", async token =>
     {
         if (version == null) throw new InvalidOperationException("请先选择要安装的版本。");
+        var started = DateTimeOffset.Now;
+        var title = loader == null ? $"Minecraft {version.Id}" : $"{loader.Type} {version.Id}";
         var progress = new Progress<double>(value => Progress = value);
-        var id = await Task.Run(() =>
-            Launcher.InstallAsync(version.Id, EffectiveLaunchOptions(), loader, progress, token), token);
-        if (repair)
+        try
         {
-            Status = $"{id} 已检查并修复。";
-            return;
+            var id = await Task.Run(() =>
+                Launcher.InstallAsync(version.Id, EffectiveLaunchOptions(), loader, progress, token), token);
+            if (repair)
+            {
+                Settings.AddDownloadHistory(title, "已检查", started, GameDirectory);
+                Status = $"{id} 已检查并修复。";
+                return;
+            }
+            if (loader != null || Versions.Selected?.Id != id)
+                Channel = 0;
+            Versions.LocalSearch = "";
+            Versions.MarkInstalled(version.Id);
+            if (id != version.Id)
+                Versions.MarkInstalled(id);
+            Page = Pages.Home;
+            Settings.AddDownloadHistory(title, "已完成", started, GameDirectory);
+            Status = $"{id} 已安装并设为当前版本。";
         }
-        if (loader != null || Versions.Selected?.Id != id)
-            Channel = 0;
-        Versions.LocalSearch = "";
-        Versions.MarkInstalled(version.Id);
-        if (id != version.Id)
-            Versions.MarkInstalled(id);
-        Page = Pages.Home;
-        Status = $"{id} 已安装并设为当前版本。";
+        catch (Exception ex)
+        {
+            Settings.AddDownloadHistory(title, "失败", started, ex.Message);
+            throw;
+        }
     });
 
     private GameVersion GetCandidate() =>

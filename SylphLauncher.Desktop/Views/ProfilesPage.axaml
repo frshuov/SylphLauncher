@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SylphLauncher.Desktop.ViewModels"
+             xmlns:core="using:SylphLauncher.Core"
              xmlns:local="using:SylphLauncher.Desktop"
              x:Class="SylphLauncher.Desktop.Views.ProfilesPage" x:DataType="vm:MainViewModel">
     <Border Classes="card">
@@ -16,7 +17,20 @@
                     <TextBlock Grid.Column="1" Classes="hint"
                                Text="{Binding Settings.StorageMode, Converter={x:Static local:DisplayText.StorageModeName}}" />
                 </Grid>
-                <ListBox x:Name="Instances" Height="116" ItemsSource="{Binding Settings.Installations}"
+                <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+                    <Grid ColumnDefinitions="*,120,120,Auto,Auto" ColumnSpacing="8">
+                        <TextBox PlaceholderText="搜索实例" Text="{Binding InstanceSearch}" />
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding InstanceFilters}" SelectedItem="{Binding InstanceFilter}" />
+                        <ComboBox Grid.Column="2" ItemsSource="{Binding InstanceSorts}" SelectedItem="{Binding InstanceSort}" />
+                        <Button Grid.Column="3" Content="导入目录" Click="ImportDirectory" />
+                        <Button Grid.Column="4" Content="导入整合包" Click="ImportPackage" />
+                    </Grid>
+                    <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                        <TextBlock Text="分组" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding InstanceGroups}" SelectedItem="{Binding InstanceGroup}" />
+                        <TextBlock Grid.Column="2" Classes="hint" Text="{Binding VisibleInstallations.Length, StringFormat=共 {0} 个实例}" />
+                    </Grid>
+                <ListBox x:Name="Instances" Grid.Row="2" Height="150" ItemsSource="{Binding VisibleInstallations}"
                          SelectedItem="{Binding Current, Mode=OneWay}" SelectionChanged="SelectInstance">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="local:Installation">
@@ -33,14 +47,16 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
+                </Grid>
                 <TextBlock Classes="section" Text="实例设置" />
-                <Grid ColumnDefinitions="108,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="10">
+                <Grid ColumnDefinitions="108,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="10">
                     <TextBlock Text="配置名称" />
                     <TextBox Grid.Column="1" MaxLength="64" Text="{Binding Current.Name}" />
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
                         <Button Content="新建" Command="{Binding NewInstallationCommand}" />
                         <Button Content="复制" Command="{Binding NewInstallationCommand}" CommandParameter="copy" />
                         <Button Content="删除" Click="RemoveInstallation" />
+                        <Button Content="删除文件" Click="RemoveInstallationFiles" />
                     </StackPanel>
                     <TextBlock Grid.Row="1" Text="游戏版本" />
                     <ComboBox Grid.Row="1" Grid.Column="1" SelectedIndex="{Binding Channel}">
@@ -49,8 +65,19 @@
                         <ComboBoxItem Content="跟随最新快照" />
                     </ComboBox>
                     <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Current.Version}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Grid.Row="2" Text="配置图标" />
-                    <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Spacing="8" Orientation="Horizontal">
+                    <TextBlock Grid.Row="2" Text="实例类型" />
+                    <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding InstanceKinds}" SelectedItem="{Binding Current.Kind}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="core:InstanceKind">
+                                <TextBlock Text="{Binding Converter={x:Static local:DisplayText.InstanceKindName}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Grid.Row="2" Grid.Column="2" Classes="hint" Text="整合包关联实例会保留来源信息" />
+                    <TextBlock Grid.Row="3" Text="分组" />
+                    <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Current.Group}" PlaceholderText="例如 生存、模组、服务器" />
+                    <TextBlock Grid.Row="4" Text="配置图标" />
+                    <StackPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Spacing="8" Orientation="Horizontal">
                         <Image Source="{Binding Current.Icon}" Width="30" Height="30"
                                IsVisible="{Binding Current.Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
                         <Button Content="选择 PNG" Click="ChooseIcon" />
@@ -59,6 +86,10 @@
                         <TextBlock Text="{Binding Current.LastPlayed, StringFormat=yyyy-MM-dd HH:mm, TargetNullValue=尚未启动}" />
                     </StackPanel>
                 </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding Current.PackManaged}">
+                    <TextBlock Classes="hint" VerticalAlignment="Center" Text="此整合包由来源管理，单个模组更新已锁定。" />
+                    <Button Content="解除整合包关联" Command="{Binding UnlinkPackCommand}" />
+                </StackPanel>
                 <TextBlock Classes="section" Text="运行环境" />
                 <Grid ColumnDefinitions="108,*,112" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="10">
                     <TextBlock Grid.Row="0" Text="Java 路径" />

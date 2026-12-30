@@ -15,6 +15,12 @@ public static class DisplayText
     });
     public static FuncValueConverter<DownloadSource, string> SourceName { get; } = new(source =>
         source == DownloadSource.BmclApi ? "BMCLAPI 优先" : "官方源");
+    public static FuncValueConverter<InstanceKind, string> InstanceKindName { get; } = new(kind => kind switch
+    {
+        InstanceKind.Modpack => "整合包",
+        InstanceKind.Server => "服务器",
+        _ => "自定义"
+    });
 
     public static FuncValueConverter<GameVersion, string> VersionType { get; } = new(version => version switch
     {

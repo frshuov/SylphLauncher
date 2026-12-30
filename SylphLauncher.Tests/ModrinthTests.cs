@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using System.IO.Compression;
 using SylphLauncher.Core;
 
 namespace SylphLauncher.Tests;
@@ -53,6 +54,27 @@ public sealed class ModrinthTests : IDisposable
         var rejected = version with { Files = [version.Files[0] with { Url = "https://example.com/test.jar" }] };
         await Assert.ThrowsAsync<LauncherException>(() => catalog.InstallAsync(rejected, _root.FullName,
             TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void ZipImportStripsMinecraftRootAndRejectsTraversal()
+    {
+        var archive = Path.Combine(_root.FullName, "instance.zip");
+        using (var zip = ZipFile.Open(archive, ZipArchiveMode.Create))
+        {
+            var entry = zip.CreateEntry(".minecraft/options.txt");
+            using var writer = new StreamWriter(entry.Open());
+            writer.Write("video:1");
+        }
+        var destination = Path.Combine(_root.FullName, "destination");
+        ModrinthPackImporter.ExtractZip(archive, destination);
+        Assert.Equal("video:1", File.ReadAllText(Path.Combine(destination, "options.txt")));
+
+        var invalid = Path.Combine(_root.FullName, "invalid.zip");
+        using (var zip = ZipFile.Open(invalid, ZipArchiveMode.Create))
+            zip.CreateEntry("nested/../../outside.txt");
+        ModrinthPackImporter.ExtractZip(invalid, destination);
+        Assert.False(File.Exists(Path.Combine(_root.FullName, "outside.txt")));
     }
 
     private static HttpResponseMessage Json(string text) => new(HttpStatusCode.OK)

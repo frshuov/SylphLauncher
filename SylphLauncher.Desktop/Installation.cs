@@ -14,6 +14,11 @@ public sealed partial class Installation : ObservableObject
     public Guid Id { get; init; } = Guid.NewGuid();
     public string? OfficialProfileId { get; init; }
     [ObservableProperty] public partial string Name { get; set; } = "默认配置";
+    [ObservableProperty] public partial InstanceKind Kind { get; set; } = InstanceKind.Custom;
+    [ObservableProperty] public partial string Group { get; set; } = "";
+    [ObservableProperty] public partial string? SourceId { get; set; }
+    [ObservableProperty] public partial bool PackManaged { get; set; }
+    [ObservableProperty] public partial string? ExternalDirectory { get; set; }
     [ObservableProperty] public partial string? Version { get; set; }
     [ObservableProperty] public partial byte[]? IconData { get; set; }
     [ObservableProperty, JsonIgnore] public partial Bitmap? Icon { get; private set; }
@@ -44,6 +49,10 @@ public sealed partial class Installation : ObservableObject
     {
         OfficialProfileId = officialProfileId,
         Name = Name + " 副本",
+        Kind = Kind,
+        Group = Group,
+        SourceId = SourceId,
+        PackManaged = PackManaged,
         IconData = IconData,
         Version = Version,
         Channel = Channel,

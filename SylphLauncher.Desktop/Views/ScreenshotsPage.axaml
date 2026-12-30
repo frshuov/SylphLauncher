@@ -14,10 +14,14 @@
             <ListBox Grid.Row="1" ItemsSource="{Binding Screenshots}">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="core:LocalContent">
-                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="14">
-                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FullPath}" />
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="14">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FullPath}" />
+                                <TextBlock Classes="hint" Text="{Binding InstanceName}" />
+                            </StackPanel>
                             <TextBlock Grid.Column="1" Classes="hint" Text="{Binding LastModified, StringFormat=yyyy-MM-dd HH:mm}" />
                             <Button Grid.Column="2" Content="打开" Click="Open" />
+                            <Button Grid.Column="3" Content="目录" Click="OpenFolder" />
                         </Grid>
                     </DataTemplate>
                 </ListBox.ItemTemplate>

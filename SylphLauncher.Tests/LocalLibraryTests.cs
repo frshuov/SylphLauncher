@@ -98,11 +98,45 @@ public sealed class LocalLibraryTests : IDisposable
     }
 
     [Fact]
+    public async Task BackupLibraryCanRestoreAWorld()
+    {
+        var world = _root.CreateSubdirectory("saves/world");
+        File.WriteAllText(Path.Combine(world.FullName, "level.dat"), "before");
+        var model = new MainViewModel(new LauncherSettings { GameDirectory = _root.FullName });
+        model.ListWorldsCommand.Execute(null);
+        await model.BackupWorldCommand.ExecuteAsync(null);
+        File.WriteAllText(Path.Combine(world.FullName, "level.dat"), "after");
+        await model.RestoreBackupCommand.ExecuteAsync(null);
+        Assert.Equal("before", File.ReadAllText(Path.Combine(world.FullName, "level.dat")));
+    }
+
+    [Fact]
     public async Task BackupCannotSelectAParentDirectory()
     {
         var invalid = new QuickPlay("singleplayer", "../outside", "world");
         await Assert.ThrowsAsync<LauncherException>(() =>
             WorldBackup.CreateAsync(_root.FullName, invalid, TestContext.Current.CancellationToken));
         Assert.Empty(_root.EnumerateFileSystemInfos());
+    }
+
+    [Fact]
+    public void InstanceLibraryFiltersAndSortsByAxolotlCategories()
+    {
+        var settings = new LauncherSettings
+        {
+            Installations =
+            [
+                new Installation { Name = "Create", Kind = InstanceKind.Modpack, Group = "生存" },
+                new Installation { Name = "测试服务器", Kind = InstanceKind.Server, Group = "联机" },
+                new Installation { Name = "原版", Kind = InstanceKind.Custom }
+            ]
+        };
+        var model = new MainViewModel(settings);
+        model.InstanceFilter = "整合包";
+        Assert.Single(model.VisibleInstallations);
+        Assert.Equal("Create", model.VisibleInstallations[0].Name);
+        model.InstanceFilter = "全部实例";
+        model.InstanceGroup = "联机";
+        Assert.Equal("测试服务器", Assert.Single(model.VisibleInstallations).Name);
     }
 }

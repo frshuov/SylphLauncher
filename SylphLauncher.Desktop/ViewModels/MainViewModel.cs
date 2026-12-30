@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -13,7 +14,7 @@ namespace SylphLauncher.Desktop.ViewModels;
 
 public partial class MainViewModel : ViewModelBase
 {
-    private string ActiveGameDirectory => Settings.GetGameDirectory(Current.Id, Current.Launch);
+    private string ActiveGameDirectory => Settings.GetGameDirectory(Current);
     private GameLauncher Launcher => new(ActiveGameDirectory, Settings.DownloadSource, Settings.ParallelDownloads);
     private CancellationTokenSource? _operation;
 
@@ -23,6 +24,9 @@ public partial class MainViewModel : ViewModelBase
         SelectedSkin = settings.Skins.FirstOrDefault();
         Current = settings.Installations.FirstOrDefault(i => i.Id == settings.SelectedId)
             ?? settings.Installations[0];
+        foreach (var installation in settings.Installations)
+            WatchInstallation(installation);
+        RefreshInstanceLibrary();
         Versions.PropertyChanged += (_, change) =>
         {
             if (change.PropertyName == nameof(Versions.Selected))
@@ -51,6 +55,15 @@ public partial class MainViewModel : ViewModelBase
     public NewsViewModel News { get; } = new();
     public string GameDirectory => ActiveGameDirectory;
     public LauncherStorageMode[] StorageModes { get; } = Enum.GetValues<LauncherStorageMode>();
+    public InstanceKind[] InstanceKinds { get; } = Enum.GetValues<InstanceKind>();
+    public string[] InstanceFilters { get; } = ["全部实例", "整合包", "服务器", "自定义"];
+    public string[] InstanceSorts { get; } = ["最近游玩", "名称", "版本"];
+    [ObservableProperty] public partial string InstanceFilter { get; set; } = "全部实例";
+    [ObservableProperty] public partial string InstanceSort { get; set; } = "最近游玩";
+    [ObservableProperty] public partial string InstanceSearch { get; set; } = "";
+    [ObservableProperty] public partial string InstanceGroup { get; set; } = "全部分组";
+    [ObservableProperty] public partial Installation[] VisibleInstallations { get; private set; } = [];
+    [ObservableProperty] public partial string[] InstanceGroups { get; private set; } = ["全部分组"];
     public bool IsManagedMode => Settings.StorageMode == LauncherStorageMode.ManagedInstances;
     public string ManagedInstancePath => IsManagedMode ? ActiveGameDirectory : "";
     public string WorkingDirectory => Launcher.GetWorkingDirectory(
@@ -73,6 +86,51 @@ public partial class MainViewModel : ViewModelBase
         if (!string.IsNullOrWhiteSpace(Settings.ClientId))
             await RestoreAccountsAsync();
     }
+
+    partial void OnInstanceFilterChanged(string value) => RefreshInstanceLibrary();
+    partial void OnInstanceSortChanged(string value) => RefreshInstanceLibrary();
+    partial void OnInstanceSearchChanged(string value) => RefreshInstanceLibrary();
+    partial void OnInstanceGroupChanged(string value) => RefreshInstanceLibrary();
+
+    private void RefreshInstanceLibrary()
+    {
+        var groups = Settings.Installations.Select(instance => instance.Group.Trim())
+            .Where(group => group.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(group => group, StringComparer.OrdinalIgnoreCase).ToList();
+        groups.Insert(0, "全部分组");
+        InstanceGroups = groups.ToArray();
+        if (!InstanceGroups.Contains(InstanceGroup, StringComparer.OrdinalIgnoreCase))
+            InstanceGroup = "全部分组";
+
+        IEnumerable<Installation> result = Settings.Installations;
+        result = InstanceFilter switch
+        {
+            "整合包" => result.Where(instance => instance.Kind == InstanceKind.Modpack),
+            "服务器" => result.Where(instance => instance.Kind == InstanceKind.Server),
+            "自定义" => result.Where(instance => instance.Kind == InstanceKind.Custom),
+            _ => result
+        };
+        if (InstanceGroup != "全部分组")
+            result = result.Where(instance => string.Equals(instance.Group.Trim(), InstanceGroup,
+                StringComparison.OrdinalIgnoreCase));
+        if (!string.IsNullOrWhiteSpace(InstanceSearch))
+            result = result.Where(instance => instance.Name.Contains(InstanceSearch.Trim(),
+                StringComparison.OrdinalIgnoreCase));
+        result = InstanceSort switch
+        {
+            "名称" => result.OrderBy(instance => instance.Name, StringComparer.OrdinalIgnoreCase),
+            "版本" => result.OrderByDescending(instance => instance.Version, StringComparer.OrdinalIgnoreCase),
+            _ => result.OrderByDescending(instance => instance.LastPlayed)
+                .ThenBy(instance => instance.Name, StringComparer.OrdinalIgnoreCase)
+        };
+        VisibleInstallations = result.ToArray();
+    }
+
+    private void WatchInstallation(Installation installation) => installation.PropertyChanged += (_, change) =>
+    {
+        if (change.PropertyName is nameof(Installation.Name) or nameof(Installation.Group) or nameof(Installation.Kind))
+            RefreshInstanceLibrary();
+    };
 
     [RelayCommand]
     private void Navigate(int page) => Page = page;
