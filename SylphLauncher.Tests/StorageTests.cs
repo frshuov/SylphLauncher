@@ -64,6 +64,10 @@ public sealed class StorageTests : IDisposable
             .GetProperty("keep").GetProperty("accessToken").GetString());
         Assert.Equal("新名字", document.RootElement.GetProperty("profiles").GetProperty("old").GetProperty("name").GetString());
         Assert.Equal("新配置", document.RootElement.GetProperty("profiles").GetProperty("new").GetProperty("name").GetString());
+        OfficialLauncherProfile.Synchronize(_root.FullName, [new OfficialLauncherProfile(
+            "new", "新配置", "custom", "1.20.1", null, null, null, null, null, null, null, null)], ["old"]);
+        using var removed = JsonDocument.Parse(File.ReadAllText(Path.Combine(_root.FullName, "launcher_profiles.json")));
+        Assert.False(removed.RootElement.GetProperty("profiles").TryGetProperty("old", out _));
     }
 
     [Fact]
@@ -134,6 +138,12 @@ public sealed class StorageTests : IDisposable
         Assert.Equal(profile.Id, read.Id);
         Assert.Equal(profile.JavaArguments, read.JavaArguments);
         Assert.Equal(profile.Width, read.Width);
+
+        OfficialLauncherProfile.Synchronize(_root.FullName,
+            [profile with { Id = "new-profile", Name = "New" }], [profile.Id]);
+        using var removed = JsonDocument.Parse(File.ReadAllText(Path.Combine(_root.FullName, "launcher_profiles.json")));
+        Assert.False(removed.RootElement.GetProperty("profiles").TryGetProperty(profile.Id, out _));
+        Assert.True(removed.RootElement.GetProperty("profiles").TryGetProperty("new-profile", out _));
     }
 
     [Fact]

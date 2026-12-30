@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -22,6 +23,7 @@ public sealed partial class LauncherSettings : ObservableObject
 
     private string? _gameDirectory;
     private bool _explicitGameDirectory;
+    private HashSet<string> _knownOfficialProfiles = [];
     public string GameDirectory
     {
         get => _gameDirectory ?? OfficialDirectory;
@@ -125,7 +127,11 @@ public sealed partial class LauncherSettings : ObservableObject
         if (StorageMode == LauncherStorageMode.OfficialCompatible)
             OfficialLauncherProfile.Synchronize(OfficialDirectory, Installations
                 .Where(profile => profile.OfficialProfileId != null)
-                .Select(ToOfficialProfile));
+                .Select(ToOfficialProfile), _knownOfficialProfiles.Except(
+                    Installations.Where(profile => profile.OfficialProfileId != null)
+                        .Select(profile => profile.OfficialProfileId!)));
+        _knownOfficialProfiles = Installations.Where(profile => profile.OfficialProfileId != null)
+            .Select(profile => profile.OfficialProfileId!).ToHashSet();
         var temp = SettingsPath + ".tmp";
         File.WriteAllText(temp, JsonSerializer.Serialize(this, JsonOptions));
         File.Move(temp, SettingsPath, overwrite: true);
@@ -153,7 +159,10 @@ public sealed partial class LauncherSettings : ObservableObject
             LastPlayed = profile.LastUsed
         }).ToList();
         if (imported.Count > 0)
+        {
             Installations = new ObservableCollection<Installation>(imported);
+            _knownOfficialProfiles = imported.Select(profile => profile.OfficialProfileId!).ToHashSet();
+        }
     }
 
     private OfficialLauncherProfile ToOfficialProfile(Installation profile) => new(

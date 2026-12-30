@@ -34,7 +34,8 @@ public sealed record OfficialLauncherProfile(
         }
     }
 
-    public static void Synchronize(string directory, IEnumerable<OfficialLauncherProfile> profiles)
+    public static void Synchronize(string directory, IEnumerable<OfficialLauncherProfile> profiles,
+        IEnumerable<string>? removedIds = null)
     {
         Directory.CreateDirectory(directory);
         var path = FindFile(directory) ?? Path.Combine(directory, "launcher_profiles.json");
@@ -49,6 +50,8 @@ public sealed record OfficialLauncherProfile(
         }
 
         var target = root["profiles"] as JsonObject ?? [];
+        foreach (var id in removedIds ?? [])
+            target.Remove(id);
         foreach (var profile in profiles)
             target[profile.Id] = ToJson(profile);
         root["profiles"] = target;
