@@ -1,10 +1,11 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:SylphLauncher.Desktop"
         xmlns:vm="using:SylphLauncher.Desktop.ViewModels"
         xmlns:core="using:SylphLauncher.Core"
         x:Class="SylphLauncher.Desktop.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Title="Sylph Launcher" Width="840" Height="656" MinWidth="760" MinHeight="600"
+        Title="Sylph Launcher" Width="1000" Height="760" MinWidth="870" MinHeight="630"
         WindowStartupLocation="CenterScreen">
 
     <Window.Styles>
@@ -33,11 +34,23 @@
                 <TextBlock Text="Sylph Launcher" FontSize="24" FontWeight="SemiBold" Foreground="White" />
                 <TextBlock Text="Minecraft Java 版" Foreground="#B5DED3" />
             </StackPanel>
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="5">
+                <TextBlock Text="当前安装配置" Foreground="#B5DED3" FontSize="12" />
+                <ComboBox x:Name="Installations" Width="272" ItemsSource="{Binding Settings.Installations}"
+                          SelectedItem="{Binding Current, Mode=OneWay}" SelectionChanged="ChangeInstallation"
+                          IsEnabled="{Binding !IsBusy}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="local:Installation">
+                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
         </Grid>
 
-        <TabControl Grid.Row="1" Margin="24,8,24,16">
+        <TabControl Grid.Row="1" Margin="24,8,24,16" SelectedIndex="{Binding Page}">
             <TabItem Header="游戏">
-                <Grid ColumnDefinitions="*,326" ColumnSpacing="26" Margin="0,12,0,0" IsEnabled="{Binding !IsBusy}">
+                <Grid ColumnDefinitions="*,370" ColumnSpacing="26" Margin="0,12,0,0" IsEnabled="{Binding !IsBusy}">
                     <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
                         <Grid ColumnDefinitions="114,*,Auto" ColumnSpacing="8">
                             <ComboBox ItemsSource="{Binding Versions.Filters}" SelectedItem="{Binding Versions.Filter}" />
@@ -54,27 +67,48 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-                        <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+                        <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                             <CheckBox Content="仅使用本地文件启动" IsChecked="{Binding Settings.LocalOnly}" />
-                            <Button Grid.Column="1" Content="安装或修复" Command="{Binding InstallCommand}"
+                            <Button Grid.Column="1" Content="下载服务端" Click="DownloadServer" IsEnabled="{Binding Versions.SupportsLoaders}" />
+                            <Button Grid.Column="2" Content="安装或修复" Command="{Binding InstallCommand}"
                                     IsEnabled="{Binding Versions.Selected, Converter={x:Static ObjectConverters.IsNotNull}}" />
                         </Grid>
                     </Grid>
 
                     <ScrollViewer Grid.Column="1">
                         <StackPanel Spacing="12">
-                            <TextBlock Text="玩家" Classes="section" />
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"
-                                  IsVisible="{Binding Account, Converter={x:Static ObjectConverters.IsNull}}">
-                                <TextBox Text="{Binding Settings.PlayerName}" PlaceholderText="离线玩家名" MaxLength="16" />
-                                <Button Grid.Column="1" Content="微软登录" Command="{Binding SignInCommand}" />
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="{Binding PlayerName}" Classes="section" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Content="添加微软账号" Command="{Binding SignInCommand}" />
                             </Grid>
-                            <Grid ColumnDefinitions="*,Auto"
-                                  IsVisible="{Binding Account, Converter={x:Static ObjectConverters.IsNotNull}}">
-                                <TextBlock Text="{Binding Account.Name}" VerticalAlignment="Center" />
-                                <Button Grid.Column="1" Content="退出登录" Command="{Binding SignOutCommand}" />
-                            </Grid>
-
+                            <ComboBox ItemsSource="{Binding SavedAccounts}" SelectedItem="{Binding SelectedAccount}"
+                                      PlaceholderText="请在设置中配置微软客户端 ID" />
+                            <StackPanel Orientation="Horizontal" Spacing="8"
+                                        IsEnabled="{Binding SelectedAccount, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <Button Content="切换账号" Command="{Binding SwitchAccountCommand}" />
+                                <Button Content="离线游玩" Command="{Binding OfflineCommand}" />
+                                <Button Content="移除账号" Command="{Binding SignOutCommand}" />
+                            </StackPanel>
+                            <StackPanel Spacing="6" IsVisible="{Binding Settings.EnableQuickPlay}">
+                                <TextBlock Text="快速启动" Classes="section" Margin="0,8,0,0" />
+                                <TextBlock Text="进入世界后，最近记录会在游戏退出时更新。" Opacity="0.7" FontSize="12" />
+                                <ItemsControl ItemsSource="{Binding Recent}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="local:RecentWorld">
+                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Margin="0,3">
+                                                <Button Classes="wide" HorizontalContentAlignment="Left" Click="LaunchWorld">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Detail}" FontSize="11" Opacity="0.7" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Grid.Column="1" Content="☆" ToolTip.Tip="固定或取消固定" Click="PinWorld" />
+                                                <Button Grid.Column="2" Content="×" ToolTip.Tip="移出列表" Click="ForgetWorld" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
                             <TextBlock Text="模组加载器" Classes="section" Margin="0,10,0,0" />
                             <StackPanel Spacing="10" IsEnabled="{Binding Versions.SupportsLoaders}">
                                 <Grid ColumnDefinitions="*,104" ColumnSpacing="8">
@@ -92,7 +126,7 @@
 
                             <TextBlock Text="文件夹" Classes="section" Margin="0,10,0,0" />
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button Content="游戏目录" Command="{Binding OpenFolderCommand}" />
+                                <Button Content="实例目录" Command="{Binding OpenFolderCommand}" CommandParameter="." />
                                 <Button Content="模组" Command="{Binding OpenFolderCommand}" CommandParameter="mods" />
                                 <Button Content="存档" Command="{Binding OpenFolderCommand}" CommandParameter="saves" />
                                 <Button Content="资源包" Command="{Binding OpenFolderCommand}" CommandParameter="resourcepacks" />
@@ -102,60 +136,166 @@
                 </Grid>
             </TabItem>
 
-            <TabItem Header="设置">
+            <TabItem Header="安装配置">
                 <ScrollViewer IsEnabled="{Binding !IsBusy}">
-                    <Grid ColumnDefinitions="114,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                    <Grid ColumnDefinitions="114,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                           ColumnSpacing="12" RowSpacing="10" Margin="0,12,16,8">
                         <Grid.Styles>
                             <Style Selector="TextBlock">
                                 <Setter Property="VerticalAlignment" Value="Center" />
                             </Style>
                         </Grid.Styles>
-                        <TextBlock Text="游戏目录" />
-                        <TextBox Grid.Column="1" Text="{Binding GameDirectory, Mode=OneWay}" IsReadOnly="True" />
-                        <Button Grid.Column="2" Classes="wide" Content="更换" Click="ChooseDirectory" />
+                        <TextBlock Text="配置名称" />
+                        <TextBox Grid.Column="1" MaxLength="64" Text="{Binding Current.Name}" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                            <Button Content="新建" Command="{Binding NewInstallationCommand}" />
+                            <Button Content="复制" Command="{Binding NewInstallationCommand}" CommandParameter="copy" />
+                            <Button Content="删除" Click="RemoveInstallation" />
+                        </StackPanel>
                         <TextBlock Grid.Row="1" Text="Java 路径" />
-                        <TextBox Grid.Row="1" Grid.Column="1" x:Name="JavaPath" Text="{Binding Settings.Launch.JavaPath}"
+                        <TextBox Grid.Row="1" Grid.Column="1" x:Name="JavaPath" Text="{Binding Current.Launch.JavaPath}"
                                  PlaceholderText="留空时自动安装匹配的 Java" />
                         <Button Grid.Row="1" Grid.Column="2" Classes="wide" Content="浏览" Click="ChooseJava" />
                         <TextBlock Grid.Row="2" Text="内存 (MiB)" />
                         <Grid Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="12">
                             <TextBlock Text="初始" />
-                            <NumericUpDown Grid.Column="1" Value="{Binding Settings.Launch.MinimumMemoryMb}" Minimum="0" Increment="256" />
+                            <NumericUpDown Grid.Column="1" Value="{Binding Current.Launch.MinimumMemoryMb}" Minimum="0" Increment="256" />
                             <TextBlock Grid.Column="2" Text="最大" />
-                            <NumericUpDown Grid.Column="3" Value="{Binding Settings.Launch.MaximumMemoryMb}" Minimum="1" Increment="256" />
+                            <NumericUpDown Grid.Column="3" Value="{Binding Current.Launch.MaximumMemoryMb}" Minimum="1" Increment="256" />
                         </Grid>
                         <TextBlock Grid.Row="3" Text="窗口大小" />
                         <Grid Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto,*,Auto" ColumnSpacing="12">
-                            <NumericUpDown Value="{Binding Settings.Launch.Width}" Minimum="1" />
+                            <NumericUpDown Value="{Binding Current.Launch.Width}" Minimum="1" />
                             <TextBlock Grid.Column="1" Text="×" />
-                            <NumericUpDown Grid.Column="2" Value="{Binding Settings.Launch.Height}" Minimum="1" />
-                            <CheckBox Grid.Column="3" Content="全屏" IsChecked="{Binding Settings.Launch.FullScreen}" />
+                            <NumericUpDown Grid.Column="2" Value="{Binding Current.Launch.Height}" Minimum="1" />
+                            <CheckBox Grid.Column="3" Content="全屏" IsChecked="{Binding Current.Launch.FullScreen}" />
                         </Grid>
                         <TextBlock Grid.Row="4" Text="直连服务器" />
                         <Grid Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto,164" ColumnSpacing="12">
-                            <TextBox Text="{Binding Settings.Launch.Server}" PlaceholderText="域名或 IP，留空进入主菜单" />
+                            <TextBox Text="{Binding Current.Launch.Server}" PlaceholderText="域名或 IP，留空进入主菜单" />
                             <TextBlock Grid.Column="1" Text="端口" />
-                            <NumericUpDown Grid.Column="2" Value="{Binding Settings.Launch.Port}" Minimum="1" Maximum="65535" />
+                            <NumericUpDown Grid.Column="2" Value="{Binding Current.Launch.Port}" Minimum="1" Maximum="65535" />
                         </Grid>
                         <TextBlock Grid.Row="5" Text="JVM 参数" />
-                        <TextBox Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Settings.Launch.JvmArguments}" />
+                        <TextBox Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Current.Launch.JvmArguments}" />
                         <TextBlock Grid.Row="6" Text="游戏参数" />
-                        <TextBox Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Settings.Launch.GameArguments}" />
-                        <TextBlock Grid.Row="7" Text="微软客户端 ID" />
-                        <TextBox Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Settings.ClientId}"
-                                 PlaceholderText="用于微软登录的桌面应用 ID，回调地址为 http://localhost" />
-                        <CheckBox Grid.Row="8" Grid.Column="1" Grid.ColumnSpan="2" IsChecked="{Binding Settings.Launch.IsolateVersions}"
+                        <TextBox Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Current.Launch.GameArguments}" />
+                        <TextBlock Grid.Row="7" Text="实例目录" />
+                        <TextBox x:Name="WorkPath" Grid.Row="7" Grid.Column="1" Text="{Binding Current.Launch.WorkingDirectory}"
+                                 PlaceholderText="留空使用默认目录，填写后优先于版本隔离" />
+                        <Button Grid.Row="7" Grid.Column="2" Content="浏览" Classes="wide" Click="ChooseWorkPath" />
+                        <CheckBox Grid.Row="8" Grid.Column="1" Grid.ColumnSpan="2" IsChecked="{Binding Current.Launch.IsolateVersions}"
                                   Content="按版本隔离存档、模组与配置，保存在 instances 目录" />
-                        <Button Grid.Row="9" Grid.Column="1" Content="保存设置" Command="{Binding SaveCommand}" />
+                        <TextBlock Grid.Row="9" Text="游戏版本" />
+                        <ComboBox Grid.Row="9" Grid.Column="1" SelectedIndex="{Binding Channel}">
+                            <ComboBoxItem Content="使用「游戏」中所选版本" />
+                            <ComboBoxItem Content="跟随最新正式版" />
+                            <ComboBoxItem Content="跟随最新快照" />
+                        </ComboBox>
+                        <TextBlock Grid.Row="9" Grid.Column="2" Text="{Binding Current.Version}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Row="10" Text="上次游玩" />
+                        <TextBlock Grid.Row="10" Grid.Column="1" Text="{Binding Current.LastPlayed, TargetNullValue=尚未启动}" />
+                        <StackPanel Grid.Row="11" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8">
+                            <Button Content="保存配置" Command="{Binding SaveCommand}" Classes="accent" />
+                            <Button Content="打开实例目录" Command="{Binding OpenFolderCommand}" CommandParameter="." />
+                        </StackPanel>
                     </Grid>
                 </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="皮肤与披风">
+                <Grid ColumnDefinitions="240,*,274" ColumnSpacing="20" Margin="0,14,0,0" IsEnabled="{Binding !IsBusy}">
+                    <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10">
+                        <TextBlock Classes="section" Text="本地皮肤" />
+                        <ListBox Grid.Row="1" ItemsSource="{Binding Settings.Skins}" SelectedItem="{Binding SelectedSkin}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SavedSkin">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Button Grid.Row="2" Classes="wide" Content="导入 PNG" Click="ImportSkin" />
+                        <Button Grid.Row="3" Classes="wide" Content="收藏账号当前皮肤" Command="{Binding DownloadSkinCommand}" />
+                    </Grid>
+                    <Border Grid.Column="1" Background="#133B39" CornerRadius="10" Padding="18">
+                        <Grid>
+                            <TextBlock Foreground="#B5DED3" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                       Text="选择一张皮肤预览" IsVisible="{Binding Preview, Converter={x:Static ObjectConverters.IsNull}}" />
+                            <Grid RowDefinitions="*,Auto" IsVisible="{Binding Preview, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <local:SkinPreview Skin="{Binding Preview}" Slim="{Binding Slim}" Angle="{Binding #Rotation.Value}" />
+                                <Slider x:Name="Rotation" Grid.Row="1" Minimum="-180" Maximum="180" Value="-25"
+                                        Margin="16,8" ToolTip.Tip="旋转预览" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+                    <ScrollViewer Grid.Column="2">
+                        <StackPanel Spacing="12">
+                            <TextBlock Classes="section" Text="皮肤设置" />
+                            <TextBox Text="{Binding SkinName}" PlaceholderText="皮肤名称" MaxLength="80" />
+                            <CheckBox Content="纤细手臂（Slim）" IsChecked="{Binding Slim}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Content="保存修改" Command="{Binding EditSkinCommand}" />
+                                <Button Content="移出收藏" Command="{Binding DeleteSkinCommand}" />
+                                <Button Content="导出" Click="ExportSkin" />
+                            </StackPanel>
+                            <Button Classes="wide accent" Content="应用到账号" Command="{Binding ChangeAppearanceCommand}" CommandParameter="upload" />
+                            <Button Classes="wide" Content="恢复默认皮肤" Command="{Binding ChangeAppearanceCommand}" CommandParameter="reset" />
+                            <TextBlock Classes="section" Text="披风" Margin="0,16,0,0" />
+                            <ComboBox ItemsSource="{Binding Capes}" SelectedItem="{Binding SelectedCape}" PlaceholderText="暂无可用披风">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="core:Texture"><TextBlock Text="{Binding Alias}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Content="穿戴" Command="{Binding ChangeAppearanceCommand}" CommandParameter="cape" />
+                                <Button Content="隐藏" Command="{Binding ChangeAppearanceCommand}" CommandParameter="hide" />
+                                <Button Content="刷新" Command="{Binding ChangeAppearanceCommand}" CommandParameter="refresh" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="新闻与更新">
+                <Grid ColumnDefinitions="320,*" ColumnSpacing="20" Margin="0,12,0,0" Loaded="OnNewsLoaded"
+                      DataContext="{Binding News}" x:DataType="vm:NewsViewModel">
+                    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <ComboBox SelectedIndex="{Binding Category}">
+                                <ComboBoxItem Content="游戏新闻" />
+                                <ComboBoxItem Content="全部更新日志" />
+                                <ComboBoxItem Content="正式版更新日志" />
+                            </ComboBox>
+                            <Button Grid.Column="1" Content="刷新" Command="{Binding LoadCommand}" />
+                        </Grid>
+                        <TextBox Grid.Row="1" Text="{Binding Search}" PlaceholderText="搜索标题或版本号" />
+                        <ListBox Grid.Row="2" ItemsSource="{Binding Articles}" SelectedItem="{Binding Selected}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="core:LauncherArticle">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding Subtitle}" Opacity="0.7" FontSize="12" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                    <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="14">
+                        <TextBlock Text="{Binding Selected.Title}" TextWrapping="Wrap" FontSize="22" FontWeight="SemiBold" />
+                        <ScrollViewer Grid.Row="1">
+                            <SelectableTextBlock Text="{Binding Body}" TextWrapping="Wrap" LineHeight="24" Margin="0,0,12,0" />
+                        </ScrollViewer>
+                        <Button Grid.Row="2" Content="在官网阅读" Command="{Binding OpenCommand}"
+                                IsVisible="{Binding Selected.Link, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </Grid>
+                </Grid>
             </TabItem>
 
             <TabItem Header="游戏日志">
                 <Grid RowDefinitions="Auto,*" RowSpacing="12" Margin="0,12,0,0" Loaded="OnLogLoaded">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Content="读取最新日志" Command="{Binding ReadLogCommand}" />
+                        <CheckBox Content="Java 输出" IsChecked="{Binding ShowOutput}" />
+                        <Button Content="刷新" Command="{Binding ReadLogCommand}" />
                         <Button Content="日志目录" Command="{Binding OpenFolderCommand}" CommandParameter="logs" />
                         <Button Content="崩溃报告" Command="{Binding OpenFolderCommand}" CommandParameter="crash-reports" />
                     </StackPanel>
@@ -163,6 +303,76 @@
                              FontFamily="Consolas, Monospace" FontSize="13" AcceptsReturn="True"
                              ScrollViewer.VerticalScrollBarVisibility="Auto" />
                 </Grid>
+            </TabItem>
+            <TabItem Header="世界与 Realms">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="22" Margin="0,14,0,0" IsEnabled="{Binding !IsBusy}" Loaded="OnWorldsLoaded">
+                    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="section" Text="本地存档" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Content="刷新" Command="{Binding ListWorldsCommand}" />
+                        </Grid>
+                        <TextBlock Grid.Row="1" Text="使用当前选择的版本打开。切换版本前请备份存档。" TextWrapping="Wrap" />
+                        <ListBox Grid.Row="2" ItemsSource="{Binding LocalWorlds}" SelectedItem="{Binding SelectedWorld}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="core:QuickPlay"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
+                            <Button Content="进入世界" Classes="accent" Command="{Binding PlayWorldCommand}"
+                                    IsEnabled="{Binding SelectedWorld, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            <Button Content="存档目录" Command="{Binding OpenFolderCommand}" CommandParameter="saves" />
+                            <Button Content="截图" Command="{Binding OpenFolderCommand}" CommandParameter="screenshots" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="section" Text="Minecraft Realms" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Content="获取列表" Command="{Binding LoadRealmsCommand}" />
+                        </Grid>
+                        <TextBlock Grid.Row="1" Text="使用最新正式版加入已开放的 Realm。" TextWrapping="Wrap" />
+                        <ListBox Grid.Row="2" ItemsSource="{Binding Realms}" SelectedItem="{Binding SelectedRealm}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="core:Realm">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding Summary}" />
+                                        <TextBlock Text="{Binding Motd}" TextWrapping="Wrap" Opacity="0.7" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
+                            <Button Content="加入 Realm" Classes="accent" Command="{Binding JoinRealmCommand}"
+                                    IsEnabled="{Binding SelectedRealm.CanJoin, FallbackValue=False}" />
+                            <Button Content="管理订阅" Command="{Binding RealmWebsiteCommand}" CommandParameter="manage" />
+                            <Button Content="购买" Command="{Binding RealmWebsiteCommand}" CommandParameter="buy" />
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="设置">
+                <ScrollViewer IsEnabled="{Binding !IsBusy}">
+                    <StackPanel Spacing="14" Margin="0,14,12,0">
+                        <TextBlock Classes="section" Text="共享游戏目录" />
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                            <TextBox Text="{Binding GameDirectory, Mode=OneWay}" IsReadOnly="True" />
+                            <Button Grid.Column="1" Content="更换" Click="ChooseDirectory" />
+                            <Button Grid.Column="2" Content="打开" Command="{Binding OpenFolderCommand}" />
+                        </Grid>
+                        <TextBlock Classes="section" Text="微软登录" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <TextBox Text="{Binding Settings.ClientId}" PlaceholderText="桌面应用的客户端 ID，回调地址为 http://localhost" />
+                            <Button Grid.Column="1" Content="加载本机账号" Command="{Binding RestoreAccountsCommand}" />
+                        </Grid>
+                        <TextBlock Classes="section" Text="启动行为" Margin="0,8,0,0" />
+                        <CheckBox IsChecked="{Binding Settings.EnableQuickPlay}" Content="记录最近游玩的世界、服务器和 Realms" />
+                        <CheckBox IsChecked="{Binding Settings.MinimizeOnLaunch}" Content="启动游戏后最小化，游戏退出时恢复" />
+                        <CheckBox IsChecked="{Binding Settings.OpenLogOnLaunch}" Content="启动游戏时切换到游戏日志" />
+                        <Button Content="保存设置" Classes="accent" Command="{Binding SaveCommand}" />
+                        <TextBlock Text="非官方 Minecraft 产品，与 Mojang 或 Microsoft 无关联，未经其认可。" Opacity="0.65" />
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
         </TabControl>
 
@@ -181,7 +391,7 @@
                 <Grid Grid.Column="1" IsVisible="{Binding IsBusy}">
                     <TextBlock Text="{Binding Progress, StringFormat={}{0:P0}}" IsVisible="{Binding !IsIndeterminate}" VerticalAlignment="Center" />
                 </Grid>
-                <Button Grid.Column="2" Classes="wide accent" Height="44" Content="启动游戏"
+                <Button Grid.Column="2" Classes="wide accent" Height="44" Content="{Binding LaunchLabel}"
                         Command="{Binding LaunchCommand}" IsVisible="{Binding !IsBusy}"
                         IsEnabled="{Binding Versions.Selected, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 <Grid Grid.Column="2" IsVisible="{Binding IsBusy}">

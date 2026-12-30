@@ -14,13 +14,15 @@ public sealed class GameLauncher(string gameDirectory)
 {
     public string GameDirectory { get; } = Path.GetFullPath(gameDirectory);
 
-    public string GetWorkingDirectory(string version, bool isolateVersions)
+    public string GetWorkingDirectory(string version, LaunchOptions options)
     {
         if (string.IsNullOrWhiteSpace(version) || version is "." or ".." ||
             version.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
             throw new ArgumentException("无效的游戏版本名。");
 
-        return isolateVersions ? Path.Combine(GameDirectory, "instances", version) : GameDirectory;
+        if (!string.IsNullOrWhiteSpace(options.WorkingDirectory))
+            return Path.GetFullPath(options.WorkingDirectory.Trim(), GameDirectory);
+        return options.IsolateVersions ? Path.Combine(GameDirectory, "instances", version) : GameDirectory;
     }
 
     public IReadOnlyList<GameVersion> GetLocalVersions()
@@ -45,7 +47,8 @@ public sealed class GameLauncher(string gameDirectory)
                 "snapshot" => VersionKind.Snapshot,
                 "old_alpha" or "old_beta" => VersionKind.Historical,
                 _ => VersionKind.Custom
-            }, local.Contains(version.Name)))
+            }, local.Contains(version.Name), version.Name == versions.LatestReleaseName,
+                version.Name == versions.LatestSnapshotName))
             .ToArray();
     }
 
@@ -108,12 +111,22 @@ public sealed class GameLauncher(string gameDirectory)
     }
 
     public async Task<Process> LaunchAsync(string version, GameAccount player, LaunchOptions options,
-        bool localOnly, IProgress<double> progress, CancellationToken cancellationToken)
+        bool localOnly, IProgress<double> progress, CancellationToken cancellationToken,
+        QuickPlay? target = null, string? quickPlayLog = null, Action<string>? output = null)
     {
+        if (player.IsOffline && (!localOnly || target?.Type is "multiplayer" or "realms" ||
+                                 !string.IsNullOrWhiteSpace(options.Server)))
+            throw new InvalidOperationException("离线时只能运行本地游戏。");
+        if (player.IsDemo && (localOnly || target != null || HasCustomArguments(options)))
+            throw new InvalidOperationException("试玩仅支持在线启动最新原版，使用默认 Java 和参数。");
+        if (player.ExpiresOn <= DateTime.UtcNow)
+            throw new InvalidOperationException("登录已过期，请重新登录。");
         options.Validate();
         var javaPath = options.GetJavaPath();
         var launcher = CreateLauncher(localOnly);
-        var directory = GetWorkingDirectory(version, options.IsolateVersions);
+        var directory = GetWorkingDirectory(version, options);
+        if (player.IsDemo && (await launcher.GetAllVersionsAsync(cancellationToken)).LatestReleaseName != version)
+            throw new InvalidOperationException("请选择最新正式版试玩。");
         var game = await launcher.GetVersionAsync(version, cancellationToken);
         if (!localOnly)
             await InstallFilesAsync(launcher, game, javaPath, progress, cancellationToken);
@@ -124,10 +137,50 @@ public sealed class GameLauncher(string gameDirectory)
         if (!File.Exists(launcher.MinecraftPath.GetVersionJarPath(game.MainJarId)))
             throw new FileNotFoundException("缺少游戏主文件，请先修复游戏。");
 
+        Directory.CreateDirectory(directory);
+        if (player.ExpiresOn <= DateTime.UtcNow)
+            throw new InvalidOperationException("登录已过期，请重新登录。");
+        var launch = BuildOptions(player, options, directory, javaPath, target, quickPlayLog);
+        using var template = launcher.BuildProcess(game, launch);
+        var start = template.StartInfo;
+        if ((target?.Type == "singleplayer" && !start.Arguments.Contains("--quickPlaySingleplayer")) ||
+            (target?.Type == "realms" && !start.Arguments.Contains("--quickPlayRealms")))
+            throw new InvalidOperationException("当前版本不支持该快速启动方式。");
+        cancellationToken.ThrowIfCancellationRequested();
+        start.UseShellExecute = false;
+        start.CreateNoWindow = true;
+        start.RedirectStandardOutput = start.RedirectStandardError = output != null;
+        var process = Process.Start(start) ?? throw new InvalidOperationException("无法启动 Java 进程。");
+        if (output != null)
+        {
+            var accessToken = player.Session.AccessToken;
+            void Write(object sender, DataReceivedEventArgs e)
+            {
+                if (e.Data is not { } line) return;
+                output(accessToken is { Length: > 8 } ? line.Replace(accessToken, "[redacted]") : line);
+            }
+            process.OutputDataReceived += Write;
+            process.ErrorDataReceived += Write;
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+        }
+        return process;
+    }
+
+    private static bool HasCustomArguments(LaunchOptions options) =>
+        !string.IsNullOrWhiteSpace(options.Server) || !string.IsNullOrWhiteSpace(options.JavaPath) ||
+        !string.IsNullOrWhiteSpace(options.JvmArguments) || !string.IsNullOrWhiteSpace(options.GameArguments);
+
+    internal MLaunchOption BuildOptions(GameAccount player, LaunchOptions options, string directory,
+        string javaPath, QuickPlay? target, string? quickPlayLog)
+    {
         var launch = new MLaunchOption
         {
             Path = new MinecraftPath(GameDirectory) { BasePath = directory },
-            Session = await player.GetSessionAsync(cancellationToken),
+            Session = player.Session,
+            ClientId = player.ClientId,
+            IsDemo = player.IsDemo,
+            QuickPlayPath = player.IsDemo ? null : quickPlayLog,
             GameLauncherName = "SylphLauncher",
             JavaPath = javaPath,
             MinimumRamMb = options.MinimumMemoryMb,
@@ -138,14 +191,11 @@ public sealed class GameLauncher(string gameDirectory)
             ServerIp = options.Server.Trim(),
             ServerPort = options.Port
         };
+        target?.Apply(launch);
         if (!string.IsNullOrWhiteSpace(options.JvmArguments))
             launch.ExtraJvmArguments = launch.ExtraJvmArguments.Append(MArgument.FromCommandLine(options.JvmArguments));
         if (!string.IsNullOrWhiteSpace(options.GameArguments))
             launch.ExtraGameArguments = [MArgument.FromCommandLine(options.GameArguments)];
-
-        Directory.CreateDirectory(directory);
-        using var process = launcher.BuildProcess(game, launch);
-        cancellationToken.ThrowIfCancellationRequested();
-        return Process.Start(process.StartInfo) ?? throw new InvalidOperationException("无法启动 Java 进程。");
+        return launch;
     }
 }

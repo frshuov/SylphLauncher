@@ -29,6 +29,13 @@ public partial class VersionListViewModel : ViewModelBase
 
     public bool SupportsLoaders => Selected?.Kind is VersionKind.Release or VersionKind.Snapshot;
 
+    public string? Latest(int channel) => _versions.FirstOrDefault(version =>
+        channel == 1 ? version.LatestRelease : version.LatestSnapshot)?.Id;
+
+    public void Select(string? id) => Replace(_versions, id);
+
+    public GameVersion? Find(string id) => _versions.FirstOrDefault(item => item.Id == id);
+
     public void Replace(IReadOnlyList<GameVersion> versions, string? selectedId)
     {
         _versions = versions;

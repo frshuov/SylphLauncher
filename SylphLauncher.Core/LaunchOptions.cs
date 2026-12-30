@@ -2,6 +2,7 @@ namespace SylphLauncher.Core;
 
 public sealed class LaunchOptions
 {
+    public string WorkingDirectory { get; set; } = "";
     public string JavaPath { get; set; } = "";
     public int MinimumMemoryMb { get; set; }
     public int MaximumMemoryMb { get; set; } = 4096;
@@ -13,6 +14,8 @@ public sealed class LaunchOptions
     public string GameArguments { get; set; } = "";
     public string Server { get; set; } = "";
     public int Port { get; set; } = 25565;
+
+    public LaunchOptions Copy() => (LaunchOptions)MemberwiseClone();
 
     internal string? GetJavaPath()
     {

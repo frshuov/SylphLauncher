@@ -2,7 +2,11 @@
 
 用 C# 和 Avalonia 编写的 Minecraft Java 版桌面启动器，正在开发中。
 
-可以浏览正式版、快照和历史版本，下载或修复游戏，自动安装匹配的 Java。支持 Fabric、Quilt、Forge 和 NeoForge。开启版本隔离后，各版本的存档、模组和配置保存在游戏目录下的 `instances` 中。
+在「游戏」中选择版本，启动时会补齐游戏文件和匹配的 Java。可安装 Fabric、Quilt、Forge 和 NeoForge，也可以单独下载所选版本的官方服务端。
+
+- 安装配置可以固定版本或跟随最新正式版、快照。各配置可以独立指定实例目录、Java、内存和启动参数。
+- 支持切换微软账号、收藏和预览皮肤、切换披风。快速启动可直接进入最近游玩的存档、服务器和 Realms。
+- 「新闻与更新」可查看游戏新闻及 Java 版更新日志。启动异常时可在「游戏日志」中查看 Java 输出。
 
 ## 运行
 
@@ -12,9 +16,11 @@
 dotnet run --project SylphLauncher.Desktop
 ```
 
-微软登录需要在设置中填写桌面应用的客户端 ID，回调地址为 `http://localhost`。应用须通过 [Minecraft Java 版服务审核](https://aka.ms/mce-reviewappid)。当前开发版没有内置获批的 ID。
+在设置中填写桌面应用的客户端 ID，回调地址为 `http://localhost`。当前开发版没有内置通过 [Minecraft Java 版服务审核](https://aka.ms/mce-reviewappid) 的 ID。没有获批的 ID 时，仍可管理版本、安装配置和本地皮肤。
 
-安装和启动逻辑在 `SylphLauncher.Core`，桌面界面在 `SylphLauncher.Desktop`。
+登录在系统浏览器中完成。凭据由 MSAL 使用系统安全存储缓存。完整游戏需要验证 Java 版权益。离线游玩仅限本机已验证的账号，有效期截至上次 Minecraft 会话到期。
+
+安装和启动逻辑在 `SylphLauncher.Core`，桌面界面在 `SylphLauncher.Desktop`。运行 `dotnet test` 执行本地测试，运行 `dotnet run --project SylphLauncher.Tests -- -explicit only` 单独检查 Mojang 公开接口。
 
 ## 许可
 

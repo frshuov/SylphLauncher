@@ -1,0 +1,75 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SylphLauncher.Core;
+
+namespace SylphLauncher.Desktop.ViewModels;
+
+public partial class MainViewModel
+{
+    [ObservableProperty] public partial Realm[] Realms { get; private set; } = [];
+    [ObservableProperty] public partial Realm? SelectedRealm { get; set; }
+    [ObservableProperty] public partial QuickPlay[] LocalWorlds { get; private set; } = [];
+    [ObservableProperty] public partial QuickPlay? SelectedWorld { get; set; }
+
+    [RelayCommand]
+    private Task LoadRealmsAsync() => RunAsync("正在读取 Realms…", async token =>
+    {
+        var player = await GetPlayerAsync(token);
+        var release = Versions.Latest(1) ?? throw new InvalidOperationException("请先刷新版本列表。");
+        Realms = await player.GetRealmsAsync(release, token);
+        SelectedRealm = Realms.FirstOrDefault();
+        Status = Realms.Length == 0 ? "该账号尚未加入 Realm。" : $"已载入 {Realms.Length} 个 Realm。";
+    });
+
+    [RelayCommand]
+    private Task JoinRealmAsync()
+    {
+        if (SelectedRealm is not { CanJoin: true } realm || Versions.Latest(1) is not { } release)
+        {
+            Status = "请刷新列表并选择一个开放的 Realm。";
+            return Task.CompletedTask;
+        }
+        return LaunchAsync(new RecentWorld(new QuickPlay("realms", realm.Id.ToString(), realm.Name), release, false));
+    }
+
+    [RelayCommand]
+    private void RealmWebsite(string page)
+    {
+        var url = page == "manage" ? "https://www.minecraft.net/msaprofile/myrealms" : "https://www.minecraft.net/realms";
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception ex) { Status = ex.Message; }
+    }
+
+    [RelayCommand]
+    private void ListWorlds()
+    {
+        try
+        {
+            var folder = new DirectoryInfo(Path.Combine(WorkingDirectory, "saves"));
+            LocalWorlds = folder.Exists ? folder.EnumerateDirectories()
+                .Where(dir => File.Exists(Path.Combine(dir.FullName, "level.dat")))
+                .OrderByDescending(dir => dir.LastWriteTimeUtc)
+                .Select(dir => new QuickPlay("singleplayer", dir.Name, dir.Name)).ToArray() : [];
+            SelectedWorld = LocalWorlds.FirstOrDefault();
+        }
+        catch (Exception ex) { Status = ex.Message; }
+    }
+
+    [RelayCommand]
+    private Task PlayWorldAsync() => SelectedWorld != null && Versions.Selected != null
+        ? LaunchAsync(new RecentWorld(SelectedWorld, Versions.Selected.Id, false)) : Task.CompletedTask;
+
+    public Task DownloadServerAsync(string file) => RunAsync("正在下载官方服务端…", async token =>
+    {
+        await ServerDownload.DownloadAsync(GetSelectedVersion().Id, file, token);
+        Status = "服务端已保存并通过文件校验。";
+    });
+}

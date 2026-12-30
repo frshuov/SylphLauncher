@@ -8,4 +8,5 @@ public enum VersionKind
     Custom
 }
 
-public sealed record GameVersion(string Id, VersionKind Kind, bool IsLocal);
+public sealed record GameVersion(string Id, VersionKind Kind, bool IsLocal,
+    bool LatestRelease = false, bool LatestSnapshot = false);
